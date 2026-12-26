@@ -1,0 +1,2364 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>The Magic Stone: an alchemy game</title>
+  <link rel="icon" href="data:,">
+  <style>
+:root {
+  color-scheme: light;
+  --page: #fff7e6;
+  --card: #ffffff;
+  --ink: #1d1a33;
+  --ink-secondary: #4a4566;
+  --violet: #5b34d6;
+  --yellow: #ffc531;
+  --orange: #d9480f;
+  --green: #0a7d34;
+  --red: #b4231a;
+  --stone-gray: #b9b4c7;
+  --pot: #3b2a6b;
+  --pot-inside: #241a45;
+  --disabled: #e6e3ee;
+  --outline: 2px solid var(--ink);
+  --side-panel: 480px;
+  --cook-bar: 60px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--page);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-padding-block: 160px 88px;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+h2 {
+  margin-bottom: 12px;
+  font-size: 20px;
+}
+
+h3 {
+  font-size: 20px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.top,
+.board,
+.bottom {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+.top {
+  padding-block: 16px 12px;
+}
+
+.level {
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.level legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.level-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.level-option {
+  position: relative;
+  display: block;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.level-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.level-option span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  border: var(--outline);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.level-option input:checked + span {
+  color: #ffffff;
+  background: var(--violet);
+  box-shadow: none;
+  transform: translateY(4px);
+}
+
+.level-option input:focus-visible + span {
+  outline: 3px solid var(--violet);
+  outline-offset: 3px;
+}
+
+.level-hint {
+  margin-top: 12px;
+  color: var(--ink-secondary);
+  font-size: 16px;
+}
+
+.goal,
+.note {
+  color: var(--ink-secondary);
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bench {
+  display: contents;
+}
+
+.card {
+  padding: 16px;
+  border: var(--outline);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.bottom {
+  display: flex;
+  justify-content: center;
+  padding-block: 24px 32px;
+}
+
+button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  border: var(--outline);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--card);
+  box-shadow: 0 4px 0 var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+
+button:disabled {
+  border-style: dashed;
+  color: var(--ink-secondary);
+  background: var(--disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--violet);
+  outline-offset: 3px;
+}
+
+.primary {
+  color: #ffffff;
+  background: var(--violet);
+}
+
+.pot-panel {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto;
+  grid-template-areas:
+    "pot result"
+    "pot bar"
+    "slots slots";
+  column-gap: 12px;
+  row-gap: 5px;
+  margin-inline: -16px;
+  padding: 5px 16px;
+  border-block: var(--outline);
+  background: var(--card);
+}
+
+.pot {
+  grid-area: pot;
+  width: 88px;
+  height: 88px;
+}
+
+.result {
+  grid-area: result;
+  align-self: end;
+  min-width: 0;
+}
+
+.last-quality {
+  font-size: 40px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-line {
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.better {
+  color: var(--green);
+}
+
+.worse {
+  color: var(--red);
+}
+
+.quality-bar {
+  grid-area: bar;
+  position: relative;
+  height: 14px;
+  overflow: hidden;
+  border: var(--outline);
+  border-radius: 7px;
+  background: var(--card);
+}
+
+.quality-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--last, 0%);
+  background: var(--violet);
+}
+
+.best-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--best, 0%);
+  width: 8px;
+  margin-left: -4px;
+  border-inline: var(--outline);
+  background: var(--yellow);
+}
+
+.quality-bar.empty .best-mark {
+  display: none;
+}
+
+.chart {
+  --bar-room: 18px;
+  container-type: inline-size;
+  grid-area: slots;
+  position: relative;
+  height: 40px;
+}
+
+.best-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(clamp(0px, calc((100cqw + 2px) * var(--center, 0.5) - 1px - 50%), calc(100cqw - 100%)));
+}
+
+.slots {
+  position: absolute;
+  inset: 16px 0 0;
+  display: grid;
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  align-items: end;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  height: 2px;
+  border-bottom: 2px dashed var(--ink-secondary);
+}
+
+.slot.filled {
+  height: calc(6px + var(--bar-room) * var(--quality));
+  border: var(--outline);
+  border-radius: 2px;
+  background: var(--violet);
+}
+
+.slot.best {
+  background: var(--yellow);
+}
+
+#stone path {
+  fill: var(--stone, var(--stone-gray));
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+#stone .facets {
+  fill: none;
+  stroke-width: 1;
+}
+
+#stone path {
+  transition: fill 0.3s;
+}
+
+.rim,
+.pot-front {
+  fill: var(--pot);
+  stroke: var(--ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.opening {
+  fill: var(--pot-inside);
+}
+
+#potion {
+  fill: var(--pot-inside);
+  stroke: var(--ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  transition: fill 0.3s;
+}
+
+.flames {
+  transform: scaleY(var(--flame, 1));
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 0.3s;
+}
+
+.flames path {
+  fill: var(--orange);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.cooking .stone-dip {
+  animation: dip 0.6s ease-in-out;
+}
+
+.cooking #stone path {
+  transition: fill 0.1s 0.27s;
+}
+
+@keyframes dip {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  40%,
+  60% {
+    transform: translateY(50px);
+  }
+}
+
+.mix-bar {
+  display: flex;
+  gap: 4px;
+  min-height: 36px;
+}
+
+.mix-card .mix-bar {
+  margin-bottom: 16px;
+}
+
+.mix-bar.empty {
+  border: 2px dashed var(--ink-secondary);
+  border-radius: 8px;
+}
+
+.segment {
+  display: grid;
+  flex: var(--parts) 1 0;
+  place-items: center;
+  min-width: 28px;
+  border: var(--outline);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--liquid);
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.segment.zero {
+  border-style: dashed;
+  background: var(--card);
+  box-shadow: inset 0 6px 0 var(--liquid);
+}
+
+.controls {
+  display: grid;
+  gap: 20px;
+}
+
+.control {
+  display: grid;
+  gap: 4px;
+}
+
+.control-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 12px;
+}
+
+.control-head label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 34px;
+}
+
+.hint {
+  flex-basis: 100%;
+  color: var(--ink-secondary);
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.value {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.value .note {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.control[data-key="cookMinutes"] .note,
+.control[data-key="coolDownMinutes"] .note {
+  display: block;
+}
+
+.control[data-key="cookMinutes"] .control-head,
+.control[data-key="coolDownMinutes"] .control-head {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.control[data-key="cookMinutes"] .control-head label,
+.control[data-key="coolDownMinutes"] .control-head label {
+  flex: 1 1 0;
+  white-space: nowrap;
+}
+
+.control[data-key="cookMinutes"] .value,
+.control[data-key="coolDownMinutes"] .value {
+  margin-left: auto;
+  white-space: normal;
+}
+
+.control[data-key^="part-"] .control-head {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.control[data-key^="part-"] .value {
+  white-space: normal;
+}
+
+.control[data-key^="part-"] .note {
+  white-space: nowrap;
+}
+
+.flask {
+  width: 24px;
+  height: 28px;
+}
+
+.flask path {
+  fill: var(--liquid);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.control-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 10px;
+}
+
+.step {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  font-size: 26px;
+  line-height: 1;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input[type="range"] {
+  --fill: 50%;
+  --track-fill: var(--violet);
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  box-sizing: border-box;
+  height: 12px;
+  border: var(--outline);
+  border-radius: 6px;
+  background: linear-gradient(to right, var(--track-fill) var(--fill), var(--card) var(--fill));
+}
+
+input[type="range"]::-moz-range-track {
+  box-sizing: border-box;
+  height: 12px;
+  border: var(--outline);
+  border-radius: 6px;
+  background: linear-gradient(to right, var(--track-fill) var(--fill), var(--card) var(--fill));
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  margin-top: -20px;
+  border: 8px solid transparent;
+  border-radius: 50%;
+  background: var(--card) padding-box;
+  box-shadow: inset 0 0 0 2px var(--ink);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  border: 8px solid transparent;
+  border-radius: 50%;
+  background: var(--card) padding-box;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.schedule {
+  position: relative;
+  height: 96px;
+  margin: 24px 0 0;
+}
+
+.schedule svg {
+  display: block;
+  width: 100%;
+  height: 96px;
+  overflow: visible;
+}
+
+.heat-area {
+  fill: var(--orange);
+}
+
+.heat-base,
+.heat-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.heat-line {
+  stroke-width: 3;
+}
+
+.schedule-temperature {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 4px));
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.stones-card {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.stones {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stone {
+  border: var(--outline);
+  border-radius: 14px;
+  background: var(--card);
+}
+
+.stone.best {
+  background: #fff3cc;
+}
+
+.stone-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "name score chevron";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  cursor: pointer;
+  list-style: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.stone-summary::-webkit-details-marker {
+  display: none;
+}
+
+.stone-summary:focus-visible {
+  outline: 3px solid var(--violet);
+  outline-offset: 3px;
+}
+
+.stone-name {
+  grid-area: name;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.stone-score {
+  grid-area: score;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-width: 0;
+}
+
+.stone-mark {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chevron {
+  grid-area: chevron;
+  width: 12px;
+  height: 12px;
+  margin: 0 4px;
+  border-right: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
+  transform: translateY(-3px) rotate(45deg);
+}
+
+.stone[open] .chevron {
+  transform: translateY(3px) rotate(225deg);
+}
+
+.stone-body {
+  display: grid;
+  gap: 8px;
+  padding: 0 14px 14px;
+}
+
+.best-badge {
+  padding: 2px 10px;
+  border: var(--outline);
+  border-radius: 999px;
+  background: var(--yellow);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.stone-quality {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stone-change {
+  font-weight: 700;
+}
+
+.stone-values,
+.stone-liquids {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.stone-value {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+}
+
+.stone-liquids .stone-value {
+  align-items: center;
+}
+
+.stone-values dt,
+.stone-liquids dt {
+  color: var(--ink-secondary);
+}
+
+.stone-liquids dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stone-values dd,
+.stone-liquids dd {
+  margin: 0 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.stone-values .changed,
+.stone-liquids .changed,
+.segment.changed {
+  font-weight: 800;
+  text-decoration: underline 3px var(--violet);
+  text-underline-offset: 4px;
+}
+
+.use {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.side-cook {
+  display: none;
+}
+
+.cook-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-inline: -16px;
+  padding: 8px 16px 12px;
+  border-top: var(--outline);
+  background: var(--page);
+}
+
+.cook {
+  width: 100%;
+  min-height: 56px;
+  font-size: 20px;
+}
+
+#new-game {
+  min-width: 220px;
+}
+
+@media (max-width: 389px) {
+  .result-line {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 359px) {
+  .level-options {
+    gap: 4px;
+  }
+
+  .level-option span {
+    font-size: 16px;
+  }
+
+  .pot-panel {
+    grid-template-columns: 56px minmax(0, 1fr);
+    column-gap: 10px;
+    padding-inline: 12px;
+  }
+
+  .pot {
+    align-self: center;
+    width: 56px;
+    height: 56px;
+  }
+
+  .control[data-key^="part-"] .note {
+    display: block;
+  }
+
+  .stone-summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name chevron"
+      "score score";
+  }
+}
+
+@media (min-width: 900px) {
+  html {
+    scroll-padding-block: 16px;
+  }
+
+  .top,
+  .board,
+  .bottom {
+    padding-inline: 24px;
+  }
+
+  .top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+    column-gap: 24px;
+    align-items: start;
+  }
+
+  .level {
+    margin-top: 0;
+  }
+
+  .board {
+    display: grid;
+    grid-template-areas:
+      "bench"
+      "stones";
+    align-items: start;
+  }
+
+  .bench {
+    grid-area: bench;
+    display: grid;
+    grid-template-columns: 380px minmax(0, 1fr);
+    grid-template-areas:
+      "side mix"
+      "side cooking"
+      "side stone";
+    gap: 16px;
+    align-items: start;
+  }
+
+  .pot-panel {
+    grid-area: side;
+    top: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "pot"
+      "result"
+      "bar"
+      "slots";
+    align-content: center;
+    row-gap: 10px;
+    height: var(--side-panel);
+    margin: 0 0 calc(16px + var(--cook-bar));
+    padding: 20px;
+    border: var(--outline);
+    border-radius: 16px;
+  }
+
+  .pot {
+    justify-self: center;
+    width: 260px;
+    height: 260px;
+  }
+
+  .result {
+    text-align: center;
+  }
+
+  .chart {
+    --bar-room: 42px;
+    height: 64px;
+  }
+
+  .cook-bar {
+    display: none;
+  }
+
+  .side-cook {
+    display: block;
+    grid-area: side;
+    align-self: stretch;
+  }
+
+  #side-cook {
+    position: sticky;
+    top: calc(32px + var(--side-panel));
+    bottom: 20px;
+    z-index: 2;
+    display: block;
+    margin: calc(16px + var(--side-panel)) 0 4px;
+  }
+
+  .mix-card {
+    grid-area: mix;
+  }
+
+  .cooking-card {
+    grid-area: cooking;
+  }
+
+  .stone-card {
+    grid-area: stone;
+  }
+
+  .stones-card {
+    grid-area: stones;
+  }
+
+  .stones {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 10px;
+  }
+
+  .stone-summary {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name chevron"
+      "score score";
+  }
+
+  .stone-body {
+    padding: 0 10px 12px;
+  }
+
+  .stone-values,
+  .stone-liquids,
+  .use {
+    font-size: 16px;
+  }
+
+  .use {
+    padding-inline: 8px;
+  }
+}
+
+@media (min-width: 1120px) {
+  .bench {
+    grid-template-columns: 380px minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "side mix cooking"
+      "side stone cooking";
+  }
+
+  .stones {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-height: 599px) {
+  html {
+    scroll-padding-block: 16px 88px;
+  }
+
+  .pot-panel {
+    position: static;
+  }
+
+  #side-cook {
+    top: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  input[type="range"] {
+    pointer-events: none;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    pointer-events: auto;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="title">
+      <h1>The Magic Stone</h1>
+      <p id="goal" class="goal">Medium game. Find the hidden recipe in 30 cooks.</p>
+    </div>
+    <fieldset class="level" aria-describedby="level-hint">
+      <legend>Level</legend>
+      <div class="level-options">
+        <label class="level-option"><input type="radio" name="level" value="easy"><span>Easy</span></label>
+        <label class="level-option"><input type="radio" name="level" value="medium" checked><span>Medium</span></label>
+        <label class="level-option"><input type="radio" name="level" value="hard"><span>Hard</span></label>
+      </div>
+      <p id="level-hint" class="level-hint" aria-live="polite">All the controls change the quality.</p>
+    </fieldset>
+  </header>
+
+  <main class="board">
+    <div class="bench">
+      <section id="pot-panel" class="pot-panel" aria-label="The pot">
+        <svg class="pot" viewBox="0 0 120 120" aria-hidden="true">
+          <g id="flames" class="flames">
+            <path d="M44 118 C34 110 38 98 44 90 C50 98 54 110 44 118 Z"></path>
+            <path d="M76 118 C66 110 70 98 76 90 C82 98 86 110 76 118 Z"></path>
+            <path d="M60 118 C48 108 53 94 60 82 C67 94 72 108 60 118 Z"></path>
+          </g>
+          <ellipse class="rim" cx="60" cy="40" rx="50" ry="12"></ellipse>
+          <ellipse class="opening" cx="60" cy="40" rx="42" ry="8.5"></ellipse>
+          <ellipse id="potion" cx="60" cy="41.5" rx="38" ry="6.5"></ellipse>
+          <g class="stone-dip"><g id="stone"></g></g>
+          <path class="pot-front" d="M10 40 A50 12 0 0 0 110 40 C110 76 92 100 60 100 C28 100 10 76 10 40 Z"></path>
+        </svg>
+        <div class="result" aria-live="polite">
+          <p id="last-quality" class="last-quality">—</p>
+          <p id="result-line" class="result-line">Cook your first stone.</p>
+        </div>
+        <div id="quality-bar" class="quality-bar empty" aria-hidden="true">
+          <span class="quality-fill"></span>
+          <span class="best-mark"></span>
+        </div>
+        <div class="chart">
+          <span id="best-label" class="best-label" aria-hidden="true" hidden></span>
+          <ol id="slots" class="slots" aria-label="Your cooks"></ol>
+        </div>
+      </section>
+
+      <div class="side-cook">
+        <button id="side-cook" type="button" class="primary cook">Cook stone 1 of 30</button>
+      </div>
+
+      <section class="card mix-card" aria-labelledby="mix-title">
+        <h2 id="mix-title">Mix</h2>
+        <div id="mix-bar" class="mix-bar" aria-hidden="true"></div>
+        <div id="liquids" class="controls"></div>
+      </section>
+
+      <section class="card cooking-card" aria-labelledby="cooking-title">
+        <h2 id="cooking-title">Cooking</h2>
+        <div id="cooking-controls" class="controls"></div>
+        <figure class="schedule" aria-hidden="true">
+          <svg viewBox="0 0 100 96" preserveAspectRatio="none">
+            <polygon id="heat-area" class="heat-area"></polygon>
+            <line class="heat-base" x1="0" y1="93" x2="100" y2="93"></line>
+            <polyline id="heat-line" class="heat-line"></polyline>
+          </svg>
+          <span id="schedule-temperature" class="schedule-temperature"></span>
+        </figure>
+      </section>
+
+      <section class="card stone-card" aria-labelledby="stone-title">
+        <h2 id="stone-title">Stone</h2>
+        <div id="stone-controls" class="controls"></div>
+      </section>
+    </div>
+
+    <section class="card stones-card" aria-labelledby="stones-title">
+      <h2 id="stones-title">Your stones</h2>
+      <p id="no-stone" class="note">Your stones show here after each cook.</p>
+      <ol id="stones" class="stones"></ol>
+    </section>
+
+    <div class="cook-bar">
+      <button id="cook" type="button" class="primary cook">Cook stone 1 of 30</button>
+    </div>
+  </main>
+
+  <footer class="bottom">
+    <button id="new-game" type="button">New game · Medium</button>
+  </footer>
+
+  <script id="recipe-script">
+'use strict';
+
+const AlchemyRecipe = (() => {
+  const LIQUIDS = [
+    { name: 'Cobalt', color: '#338ced' },
+    { name: 'Amber', color: '#e76624' },
+    { name: 'Teal', color: '#00a888' },
+    { name: 'Gold', color: '#d28e05' },
+    { name: 'Rose', color: '#e24d8b' },
+    { name: 'Jade', color: '#0aac23' },
+    { name: 'Violet', color: '#9887ef' },
+    { name: 'Ruby', color: '#eb6263' },
+  ];
+
+  const CONTROLS = {
+    parts: { min: 0, max: 10, step: 1 },
+    heatUpMinutes: { min: 0, max: 60, step: 1 },
+    temperature: { min: 100, max: 900, step: 10 },
+    cookMinutes: { min: 5, max: 360, step: 5 },
+    coolDownMinutes: { min: 0, max: 360, step: 1 },
+    stoneGrams: { min: 10, max: 1000, step: 10 },
+  };
+
+  const QUALITY_CONTROLS = ['mix', 'heatUpMinutes', 'temperature', 'cookMinutes', 'coolDownMinutes', 'stoneGrams'];
+  const EASY_CONTROL_COUNT = 3;
+  const POT_TYPES = ['maximum', 'rising', 'doubleDescent'];
+  const STONE_TYPES = ['bestWeight', 'heavier', 'doubleDescent'];
+  const DOWN_TO_ZERO_CHANCE = 1 / 3;
+  const WIDTHS = { mix: 0.45, heatUpMinutes: 0.35, temperature: 0.35, stoneTime: 0.35, stoneGrams: 0.8, shortCook: 1 };
+  const COOL_DOWN_WIDTH_MINUTES = 21;
+  const LIQUID_COUNTS = [3, 4, 5];
+  const ABSENT_LIQUID_CHANCE = 0.25;
+  const LIQUID_SCORE_RANGE = [1, 10];
+  const BEST_VALUE_MARGIN = 0.1;
+  const AT_ONCE_CHANCE = 0.2;
+  const CLASSIC_COOL_DOWN_MINUTES = [6, 54];
+  const SHORT_HEAT_UP_MINUTES = [1, 15];
+  const DOWN_TO_ZERO_BEST_COOL_DOWN = [120, 330];
+  const CHEMICAL_RANGE = [30, 60];
+  const STONE_GRAMS_PER_CHEMICAL = 10;
+  const MAXIMUM_COOK_MINUTES = { lowest: 60, highest: 180, step: 10 };
+  const BEST_SHARE_RANGE = [0.37, 0.85];
+  const SCALE_MINUTES_RANGE = [40, 120];
+  const DOUBLE_DESCENT = { peakShare: [0.1, 0.4], dipShare: [0.35, 0.65], dipLevel: [0.4, 0.6], lowerLevel: [0.65, 0.85], startShare: 0.4 };
+  const START_COOL_DOWN_MINUTES = 30;
+
+  function between(random, [low, high]) {
+    return low + (high - low) * random();
+  }
+
+  function wholeBetween(random, [low, high]) {
+    return low + Math.floor(random() * (high - low + 1));
+  }
+
+  function stepBetween(random, control, [low, high]) {
+    const first = Math.ceil((low - control.min) / control.step);
+    const last = Math.floor((high - control.min) / control.step);
+    return control.min + control.step * wholeBetween(random, [first, last]);
+  }
+
+  function pickOne(random, items) {
+    return items[Math.floor(random() * items.length)];
+  }
+
+  function shuffled(random, items) {
+    const pool = [...items];
+    return items.map(() => pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  }
+
+  function middleValue(control) {
+    return control.min + Math.floor((control.max - control.min) / 2 / control.step) * control.step;
+  }
+
+  function insideControl(random, control) {
+    const margin = BEST_VALUE_MARGIN * (control.max - control.min);
+    return stepBetween(random, control, [control.min + margin, control.max - margin]);
+  }
+
+  function liquidScores(random, count) {
+    const scores = Array.from({ length: count }, () => (random() < ABSENT_LIQUID_CHANCE ? 0 : wholeBetween(random, LIQUID_SCORE_RANGE)));
+    return scores.filter((score) => score > 0).length >= 2 ? scores : liquidScores(random, count);
+  }
+
+  function newLiquids(random) {
+    const pool = [...LIQUIDS];
+    const count = pickOne(random, LIQUID_COUNTS);
+    const scores = liquidScores(random, count);
+    return scores.map((score) => ({ ...pool.splice(Math.floor(random() * pool.length), 1)[0], score }));
+  }
+
+  function newSchedule(random) {
+    if (random() < DOWN_TO_ZERO_CHANCE) {
+      return {
+        type: 'downToZero',
+        heatUpMinutes: stepBetween(random, CONTROLS.heatUpMinutes, SHORT_HEAT_UP_MINUTES),
+        temperature: insideControl(random, CONTROLS.temperature),
+      };
+    }
+    const heatUpMinutes = insideControl(random, CONTROLS.heatUpMinutes);
+    const temperature = insideControl(random, CONTROLS.temperature);
+    const coolDownMinutes = random() < AT_ONCE_CHANCE ? 0 : stepBetween(random, CONTROLS.coolDownMinutes, CLASSIC_COOL_DOWN_MINUTES);
+    return { type: 'classic', heatUpMinutes, temperature, coolDownMinutes };
+  }
+
+  function stoneTimeKeyOf(scheduleType) {
+    return scheduleType === 'classic' ? 'cookMinutes' : 'coolDownMinutes';
+  }
+
+  function newShape(random) {
+    return {
+      endHigher: random() < 0.5,
+      lowerLevel: between(random, DOUBLE_DESCENT.lowerLevel),
+      dipLevel: between(random, DOUBLE_DESCENT.dipLevel),
+      dipShare: between(random, DOUBLE_DESCENT.dipShare),
+    };
+  }
+
+  function newPot(random, scheduleType) {
+    const time = CONTROLS[stoneTimeKeyOf(scheduleType)];
+    const type = pickOne(random, POT_TYPES);
+    if (type === 'maximum') {
+      const { lowest, highest, step } = MAXIMUM_COOK_MINUTES;
+      const maxCookMinutes = lowest + step * Math.floor(random() * ((highest - lowest) / step + 1));
+      const bestMinutes = scheduleType === 'classic'
+        ? stepBetween(random, CONTROLS.cookMinutes, BEST_SHARE_RANGE.map((share) => maxCookMinutes * share))
+        : stepBetween(random, CONTROLS.coolDownMinutes, DOWN_TO_ZERO_BEST_COOL_DOWN);
+      return { type, maxCookMinutes, bestMinutes };
+    }
+    const referenceMinutes = stepBetween(random, time, BEST_SHARE_RANGE.map((share) => time.max * share));
+    if (type === 'rising') {
+      return { type, referenceMinutes, scaleMinutes: between(random, SCALE_MINUTES_RANGE) };
+    }
+    const range = time.max - time.min;
+    const peakMinutes = stepBetween(random, time, DOUBLE_DESCENT.peakShare.map((share) => time.min + share * range));
+    return { type, referenceMinutes, peakMinutes, shape: newShape(random) };
+  }
+
+  function newStone(random) {
+    const type = pickOne(random, STONE_TYPES);
+    return type === 'doubleDescent' ? { type, shape: newShape(random) } : { type };
+  }
+
+  function newRecipe(random = Math.random, level = 'medium') {
+    const liquids = newLiquids(random);
+    const schedule = newSchedule(random);
+    const chemical = wholeBetween(random, CHEMICAL_RANGE);
+    const pot = newPot(random, schedule.type);
+    const stone = newStone(random);
+    const easyControls = shuffled(random, QUALITY_CONTROLS).slice(0, EASY_CONTROL_COUNT);
+    return { liquids, schedule, chemical, pot, stone, activeControls: level === 'easy' ? easyControls : [...QUALITY_CONTROLS] };
+  }
+
+  function types(recipe) {
+    return { pot: recipe.pot.type, stone: recipe.stone.type, schedule: recipe.schedule.type };
+  }
+
+  function controlOf(recipe, key) {
+    return key === 'cookMinutes' && recipe.pot.type === 'maximum' ? { ...CONTROLS.cookMinutes, max: recipe.pot.maxCookMinutes } : CONTROLS[key];
+  }
+
+  function stoneTimeKey(recipe) {
+    return stoneTimeKeyOf(recipe.schedule.type);
+  }
+
+  function stoneTimeControl(recipe) {
+    return controlOf(recipe, stoneTimeKey(recipe));
+  }
+
+  function bell(distance) {
+    return Math.exp(-0.5 * distance * distance);
+  }
+
+  function diminishingReturn(amount) {
+    return 1 - 1 / (1 + amount) ** 2;
+  }
+
+  function curve(points, x) {
+    const index = points.findIndex(([place]) => place >= x);
+    if (index <= 0) {
+      return points.at(index)[1];
+    }
+    const [[x0, v0], [x1, v1]] = [points[index - 1], points[index]];
+    const t = (1 - Math.cos((Math.PI * (x - x0)) / (x1 - x0))) / 2;
+    return v0 * (1 - t) + v1 * t;
+  }
+
+  function shapePoints(shape, control, peakAt) {
+    const peakLevel = shape.endHigher ? shape.lowerLevel : 1;
+    const endLevel = shape.endHigher ? 1 : shape.lowerLevel;
+    const dipAt = control.min + control.step * Math.round((peakAt + shape.dipShare * (control.max - peakAt) - control.min) / control.step);
+    return [[control.min, DOUBLE_DESCENT.startShare * peakLevel], [peakAt, peakLevel], [dipAt, shape.dipLevel], [control.max, endLevel]];
+  }
+
+  function weightPeakGrams(recipe) {
+    return STONE_GRAMS_PER_CHEMICAL * recipe.chemical;
+  }
+
+  function timeLaw(recipe, minutes) {
+    const { pot } = recipe;
+    const control = stoneTimeControl(recipe);
+    if (pot.type === 'maximum') {
+      return bell((minutes - pot.bestMinutes) / (control.max - control.min) / WIDTHS.stoneTime);
+    }
+    if (pot.type === 'rising') {
+      return diminishingReturn(minutes / pot.scaleMinutes) / diminishingReturn(control.max / pot.scaleMinutes);
+    }
+    return curve(shapePoints(pot.shape, control, pot.peakMinutes), minutes);
+  }
+
+  function referenceMinutes(recipe) {
+    return recipe.pot.type === 'maximum' ? recipe.pot.bestMinutes : recipe.pot.referenceMinutes;
+  }
+
+  function bestStoneGrams(recipe, minutes) {
+    const { min, max, step } = CONTROLS.stoneGrams;
+    const grams = step * Math.round((weightPeakGrams(recipe) * Math.sqrt(minutes / referenceMinutes(recipe))) / step);
+    return Math.min(Math.max(grams, min), max);
+  }
+
+  function weightReturn(recipe, grams) {
+    return diminishingReturn(grams / weightPeakGrams(recipe));
+  }
+
+  function weightLaw(recipe, grams, minutes) {
+    const { stone } = recipe;
+    if (stone.type === 'bestWeight') {
+      return bell(Math.log(grams / bestStoneGrams(recipe, minutes)) / WIDTHS.stoneGrams);
+    }
+    if (stone.type === 'heavier') {
+      return weightReturn(recipe, grams) / weightReturn(recipe, CONTROLS.stoneGrams.max);
+    }
+    return curve(shapePoints(stone.shape, CONTROLS.stoneGrams, weightPeakGrams(recipe)), grams);
+  }
+
+  function shortCookLaw(recipe, minutes) {
+    const control = controlOf(recipe, 'cookMinutes');
+    return bell((minutes - control.min) / (control.max - control.min) / WIDTHS.shortCook);
+  }
+
+  function proportions(parts) {
+    const total = parts.reduce((sum, part) => sum + part, 0);
+    return parts.map((part) => (total > 0 ? part / total : 0));
+  }
+
+  function mixDistance(recipe, parts) {
+    const best = proportions(recipe.liquids.map((liquid) => liquid.score));
+    return proportions(parts).reduce((sum, share, index) => sum + Math.abs(share - best[index]), 0) / 2;
+  }
+
+  function mixFactor(recipe, parts) {
+    return parts.some((part) => part > 0) ? bell(mixDistance(recipe, parts) / WIDTHS.mix) : 0;
+  }
+
+  function closeness(value, best, key) {
+    const control = CONTROLS[key];
+    return bell((value - best) / (control.max - control.min) / WIDTHS[key]);
+  }
+
+  function bestStoneMinutes(recipe) {
+    const { pot } = recipe;
+    if (pot.type === 'maximum') {
+      return pot.bestMinutes;
+    }
+    if (pot.type === 'doubleDescent' && !pot.shape.endHigher) {
+      return pot.peakMinutes;
+    }
+    return stoneTimeControl(recipe).max;
+  }
+
+  function bestGramsAt(recipe, minutes) {
+    const { stone } = recipe;
+    if (stone.type === 'bestWeight') {
+      return bestStoneGrams(recipe, minutes);
+    }
+    if (stone.type === 'doubleDescent' && !stone.shape.endHigher) {
+      return weightPeakGrams(recipe);
+    }
+    return CONTROLS.stoneGrams.max;
+  }
+
+  function bestChoice(recipe) {
+    const { schedule } = recipe;
+    const stoneMinutes = bestStoneMinutes(recipe);
+    const classic = schedule.type === 'classic';
+    return {
+      parts: recipe.liquids.map((liquid) => liquid.score),
+      heatUpMinutes: schedule.heatUpMinutes,
+      temperature: schedule.temperature,
+      cookMinutes: classic ? stoneMinutes : CONTROLS.cookMinutes.min,
+      coolDownMinutes: classic ? schedule.coolDownMinutes : stoneMinutes,
+      stoneGrams: bestGramsAt(recipe, stoneMinutes),
+    };
+  }
+
+  function startChoice(recipe) {
+    return {
+      parts: recipe.liquids.map(() => middleValue(CONTROLS.parts)),
+      heatUpMinutes: middleValue(CONTROLS.heatUpMinutes),
+      temperature: middleValue(CONTROLS.temperature),
+      cookMinutes: middleValue(controlOf(recipe, 'cookMinutes')),
+      coolDownMinutes: START_COOL_DOWN_MINUTES,
+      stoneGrams: middleValue(CONTROLS.stoneGrams),
+    };
+  }
+
+  function checkValue(name, value, min, max) {
+    if (!Number.isFinite(value) || value < min || value > max) {
+      throw new RangeError(`${name} must be from ${min} to ${max}, not ${value}.`);
+    }
+  }
+
+  function checkParts(recipe, parts) {
+    if (!Array.isArray(parts) || parts.length !== recipe.liquids.length) {
+      throw new RangeError(`The mix needs ${recipe.liquids.length} parts.`);
+    }
+    parts.forEach((part) => checkValue('Each part', part, CONTROLS.parts.min, CONTROLS.parts.max));
+    if (!parts.some((part) => part > 0)) {
+      throw new RangeError('The pot is empty.');
+    }
+  }
+
+  function checkChoice(recipe, choice) {
+    checkParts(recipe, choice.parts);
+    for (const name of ['heatUpMinutes', 'temperature', 'cookMinutes', 'coolDownMinutes', 'stoneGrams']) {
+      const control = controlOf(recipe, name);
+      checkValue(name, choice[name], control.min, control.max);
+    }
+  }
+
+  function pinnedChoice(recipe, choice) {
+    const active = (key) => recipe.activeControls.includes(key);
+    const best = bestChoice(recipe);
+    const pinned = { ...choice };
+    if (!active('mix')) {
+      pinned.parts = best.parts;
+    }
+    for (const key of ['heatUpMinutes', 'temperature', 'cookMinutes', 'coolDownMinutes']) {
+      if (!active(key)) {
+        pinned[key] = best[key];
+      }
+    }
+    if (!active('stoneGrams')) {
+      pinned.stoneGrams = bestGramsAt(recipe, pinned[stoneTimeKey(recipe)]);
+    }
+    return pinned;
+  }
+
+  function factors(recipe, choice) {
+    const { schedule } = recipe;
+    const classic = schedule.type === 'classic';
+    return {
+      mix: mixFactor(recipe, choice.parts),
+      heatUpMinutes: closeness(choice.heatUpMinutes, schedule.heatUpMinutes, 'heatUpMinutes'),
+      temperature: closeness(choice.temperature, schedule.temperature, 'temperature'),
+      cookMinutes: classic ? timeLaw(recipe, choice.cookMinutes) : shortCookLaw(recipe, choice.cookMinutes),
+      coolDownMinutes: classic ? bell((choice.coolDownMinutes - schedule.coolDownMinutes) / COOL_DOWN_WIDTH_MINUTES) : timeLaw(recipe, choice.coolDownMinutes),
+      stoneGrams: weightLaw(recipe, choice.stoneGrams, choice[stoneTimeKey(recipe)]),
+    };
+  }
+
+  function stoneQuality(recipe, choice) {
+    const values = factors(recipe, pinnedChoice(recipe, choice));
+    return QUALITY_CONTROLS.reduce((product, key) => product * values[key], 1);
+  }
+
+  return {
+    CONTROLS,
+    CHEMICAL_RANGE,
+    QUALITY_CONTROLS,
+    newRecipe,
+    types,
+    controlOf,
+    stoneTimeKey,
+    middleValue,
+    startChoice,
+    bestChoice,
+    checkChoice,
+    proportions,
+    mixDistance,
+    mixFactor,
+    timeLaw,
+    weightLaw,
+    bestStoneGrams,
+    stoneQuality,
+  };
+})();
+  </script>
+  <script id="game-script">
+'use strict';
+
+const AlchemyGame = ((Recipe) => {
+  const MAX_COOKS = 30;
+  const LEVELS = ['easy', 'medium', 'hard'];
+  const START_LEVEL = 'medium';
+  const NOISE_RANGE = [0.9, 1.1];
+
+  function newGame(random = Math.random, level = START_LEVEL) {
+    if (!LEVELS.includes(level)) {
+      throw new RangeError(`The level must be ${LEVELS.join(', ')}, not ${level}.`);
+    }
+    const recipe = Recipe.newRecipe(random, level);
+    const noise = Array.from({ length: MAX_COOKS }, () => NOISE_RANGE[0] + (NOISE_RANGE[1] - NOISE_RANGE[0]) * random());
+    return { level, recipe, noise: level === 'hard' ? noise : null, cooks: [] };
+  }
+
+  function cooksLeft(game) {
+    return MAX_COOKS - game.cooks.length;
+  }
+
+  function isOver(game) {
+    return cooksLeft(game) <= 0;
+  }
+
+  function cook(game, choice) {
+    if (isOver(game)) {
+      throw new RangeError(`A game has at most ${MAX_COOKS} cooks.`);
+    }
+    Recipe.checkChoice(game.recipe, choice);
+    const exact = Recipe.stoneQuality(game.recipe, choice);
+    const quality = game.noise === null ? exact : Math.min(1, exact * game.noise[game.cooks.length]);
+    const stone = { choice: { ...choice, parts: [...choice.parts] }, quality };
+    return { ...game, cooks: [...game.cooks, stone] };
+  }
+
+  function bestStone(game) {
+    return game.cooks.reduce((best, stone) => (best === null || stone.quality > best.quality ? stone : best), null);
+  }
+
+  function points(game) {
+    const best = bestStone(game);
+    return best === null ? 0 : 100 * best.quality;
+  }
+
+  function pointsText(quality) {
+    return (Math.floor(quality * 1000 + 1e-9) / 10).toFixed(1);
+  }
+
+  function percentText(quality) {
+    return `${pointsText(quality)} %`;
+  }
+
+  return { MAX_COOKS, LEVELS, START_LEVEL, newGame, cooksLeft, isOver, cook, bestStone, points, pointsText, percentText };
+})(AlchemyRecipe);
+  </script>
+  <script id="view-script">
+'use strict';
+
+const AlchemyView = ((Recipe, Game) => {
+  const UNITS = { heatUpMinutes: 'min', temperature: '°C', cookMinutes: 'min', coolDownMinutes: 'min', stoneGrams: 'g' };
+  const VALUE_KEYS = Object.keys(UNITS);
+  const HOUR_KEYS = ['cookMinutes', 'coolDownMinutes'];
+  const MINUTES_PER_HOUR = 60;
+  const LEVEL_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+  const LEVEL_HINTS = {
+    easy: '3 of the 6 controls change the quality.',
+    medium: 'All the controls change the quality.',
+    hard: 'As medium, and each quality has a noise of ±10 %.',
+  };
+  const GRAY = [0xb9, 0xb4, 0xc7];
+  const YELLOW = [0xff, 0xc5, 0x31];
+
+  function clamped(control, value) {
+    return Math.min(Math.max(value, control.min), control.max);
+  }
+
+  function stepped(control, value, direction) {
+    return clamped(control, value + direction * control.step);
+  }
+
+  function activeButtons(control, value) {
+    return { less: stepped(control, value, -1) !== value, more: stepped(control, value, 1) !== value };
+  }
+
+  function trackFill(control, value) {
+    return (100 * (value - control.min)) / (control.max - control.min);
+  }
+
+  function cookHint(control) {
+    return `max ${control.max} min`;
+  }
+
+  function hoursText(minutes) {
+    const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+    const rest = minutes % MINUTES_PER_HOUR;
+    return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+  }
+
+  function joined({ text, note }) {
+    return note ? `${text} ${note}` : text;
+  }
+
+  function valueParts(key, value) {
+    const text = `${value} ${UNITS[key]}`;
+    if (key === 'coolDownMinutes' && value === 0) {
+      return { text, note: '· stone out at once' };
+    }
+    if (HOUR_KEYS.includes(key) && value >= MINUTES_PER_HOUR) {
+      return { text, note: `· ${hoursText(value)}` };
+    }
+    return { text, note: '' };
+  }
+
+  function valueText(key, value) {
+    return joined(valueParts(key, value));
+  }
+
+  function partsValue(part, share) {
+    return { text: `${part} ${part === 1 ? 'part' : 'parts'}`, note: `· ${Math.round(100 * share)} %` };
+  }
+
+  function partsText(part, share) {
+    return joined(partsValue(part, share));
+  }
+
+  function schedulePicture(choice) {
+    const total = choice.heatUpMinutes + choice.cookMinutes + choice.coolDownMinutes;
+    const share = (minutes) => (100 * minutes) / total;
+    return {
+      heatUp: share(choice.heatUpMinutes),
+      cooking: share(choice.cookMinutes),
+      coolDown: share(choice.coolDownMinutes),
+      height: choice.temperature / Recipe.CONTROLS.temperature.max,
+    };
+  }
+
+  function stoneColor(quality) {
+    const share = quality === null ? 0 : quality;
+    const channels = GRAY.map((gray, index) => Math.round(gray + (YELLOW[index] - gray) * share));
+    return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+  }
+
+  function sameValues(choice, other) {
+    return VALUE_KEYS.every((key) => choice[key] === other[key]) && choice.parts.every((part, index) => part === other.parts[index]);
+  }
+
+  function potStoneColor(cooks, choice) {
+    const cooked = cooks.findLast((stone) => sameValues(stone.choice, choice));
+    return stoneColor(cooked ? cooked.quality : null);
+  }
+
+  function newGameText(nextLevel) {
+    return `New game · ${LEVEL_NAMES[nextLevel]}`;
+  }
+
+  function cookButtonText(game, hasLiquid, nextLevel) {
+    if (Game.isOver(game)) {
+      return newGameText(nextLevel);
+    }
+    return hasLiquid ? `Cook stone ${game.cooks.length + 1} of ${Game.MAX_COOKS}` : 'Add a liquid to cook';
+  }
+
+  function goalText(game) {
+    return `${LEVEL_NAMES[game.level]} game. Find the hidden recipe in ${Game.MAX_COOKS} cooks.`;
+  }
+
+  function levelHint(game, nextLevel) {
+    if (nextLevel !== game.level) {
+      return `${LEVEL_NAMES[nextLevel]} starts with the next game.`;
+    }
+    return LEVEL_HINTS[nextLevel];
+  }
+
+  function line(tone, arrow, text) {
+    return { tone, arrow, text };
+  }
+
+  function difference(quality, other) {
+    const tenths = (value) => Math.floor(value * 1000 + 1e-9);
+    if (Math.abs(quality - other) * 1000 < 1) {
+      return '<0.1';
+    }
+    return (Math.abs(tenths(quality) - tenths(other)) / 10).toFixed(1);
+  }
+
+  function compared(quality, other, betterText, worseText, sameText) {
+    if (quality > other) {
+      return line('better', '▲', betterText(difference(quality, other)));
+    }
+    if (quality < other) {
+      return line('worse', '▼', worseText(difference(quality, other)));
+    }
+    return line('', '', sameText);
+  }
+
+  function resultLine(game) {
+    const { cooks } = game;
+    if (cooks.length === 0) {
+      return line('', '', 'Cook your first stone.');
+    }
+    if (Game.isOver(game)) {
+      return line('', '', `Game over. Points: ${Game.pointsText(Game.bestStone(game).quality)}`);
+    }
+    const before = Game.bestStone({ ...game, cooks: cooks.slice(0, -1) });
+    if (before === null) {
+      return line('better', '▲', 'New best');
+    }
+    return compared(cooks.at(-1).quality, before.quality, (gap) => `New best, +${gap}`, (gap) => `${gap} below your best`, 'Same as your best');
+  }
+
+  function stoneChange(cooks, index) {
+    if (index === 0) {
+      return line('', '', 'First stone');
+    }
+    return compared(
+      cooks[index].quality,
+      cooks[index - 1].quality,
+      (gap) => `+${gap} from stone ${index}`,
+      (gap) => `${gap} below stone ${index}`,
+      `Same as stone ${index}`,
+    );
+  }
+
+  function stoneMark(cooks, index, best) {
+    if (cooks[index] === best) {
+      return line('best', '★', 'Best');
+    }
+    if (index === 0) {
+      return line('', '', '');
+    }
+    return compared(cooks[index].quality, cooks[index - 1].quality, (gap) => gap, (gap) => gap, 'Same');
+  }
+
+  function stoneOrder(cooks, best) {
+    const newestFirst = cooks.map((_, index) => index).reverse();
+    return best === null ? newestFirst : [cooks.indexOf(best), ...newestFirst.filter((index) => cooks[index] !== best)];
+  }
+
+  function slotText(stone, index, best) {
+    if (!stone) {
+      return `Stone ${index + 1}: not cooked yet`;
+    }
+    return `Stone ${index + 1}: ${Game.percentText(stone.quality)}${stone === best ? ', best' : ''}`;
+  }
+
+  function bestLabel(cooks, best) {
+    if (best === null) {
+      return null;
+    }
+    return { text: `★ ${Game.pointsText(best.quality)}`, center: (cooks.indexOf(best) + 0.5) / Game.MAX_COOKS };
+  }
+
+  function changes(choice, before) {
+    if (before === null) {
+      return { values: [], parts: choice.parts.map(() => false) };
+    }
+    return {
+      values: VALUE_KEYS.filter((key) => choice[key] !== before[key]),
+      parts: choice.parts.map((part, index) => part !== before.parts[index]),
+    };
+  }
+
+  return {
+    VALUE_KEYS,
+    stepped,
+    activeButtons,
+    trackFill,
+    cookHint,
+    valueParts,
+    valueText,
+    partsValue,
+    partsText,
+    schedulePicture,
+    stoneColor,
+    potStoneColor,
+    newGameText,
+    cookButtonText,
+    goalText,
+    levelHint,
+    resultLine,
+    stoneChange,
+    stoneMark,
+    stoneOrder,
+    slotText,
+    bestLabel,
+    changes,
+  };
+})(AlchemyRecipe, AlchemyGame);
+  </script>
+  <script id="ui-script">
+'use strict';
+
+(() => {
+  const VALUE_CONTROLS = [
+    { key: 'heatUpMinutes', label: 'Heat-up time', name: 'heat-up time', list: 'cooking-controls' },
+    { key: 'temperature', label: 'Temperature', name: 'temperature', list: 'cooking-controls', fill: 'var(--orange)' },
+    { key: 'cookMinutes', label: 'Cooking time', name: 'cooking time', list: 'cooking-controls' },
+    { key: 'coolDownMinutes', label: 'Cool-down time', name: 'cool-down time', list: 'cooking-controls' },
+    { key: 'stoneGrams', label: 'Weight', name: 'weight', list: 'stone-controls' },
+  ];
+  const VALUE_LABELS = { heatUpMinutes: 'Heat-up', temperature: 'Temperature', cookMinutes: 'Cooking', coolDownMinutes: 'Cool-down', stoneGrams: 'Weight' };
+  const COOL_DOWN_HINT = '0 = stone out at once';
+  const COOK_MILLISECONDS = 600;
+  const SHORT_COOK_MILLISECONDS = 300;
+  const DOUBLE_TAP_MILLISECONDS = 500;
+  const HOLD = { delay: 400, every: 125 };
+  const SCHEDULE = { top: 30, base: 93 };
+  const STONE_SIZE = { smallest: 0.45, growth: 0.8 };
+  const FLAME_SIZE = { smallest: 0.45, growth: 0.85 };
+  const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+  const GEM = 'M-12 -3 L-7 -10 L7 -10 L12 -3 L0 11 Z';
+  const GEM_FACETS = 'M-12 -3 H12 M-7 -10 L-4 -3 L0 -10 L4 -3 L7 -10 M-4 -3 L0 11 L4 -3';
+  const FLASK = 'M9 2 H15 V9 L21 21 Q22 26 17 26 H7 Q2 26 3 21 L9 9 Z';
+
+  const state = { game: null, choice: null, cooking: false, timer: null, ignoreCookPressUntil: 0, nextLevel: AlchemyGame.START_LEVEL };
+  let liquidViews = [];
+  let valueViews = [];
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function element(tag, attributes = {}, children = []) {
+    const node = document.createElement(tag);
+    Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, value));
+    node.append(...children);
+    return node;
+  }
+
+  function svgElement(tag, attributes = {}, children = []) {
+    const node = document.createElementNS(SVG_NAMESPACE, tag);
+    Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, String(value)));
+    node.append(...children);
+    return node;
+  }
+
+  function gemPaths() {
+    return [svgElement('path', { d: GEM }), svgElement('path', { class: 'facets', d: GEM_FACETS })];
+  }
+
+  function flaskIcon(color) {
+    const icon = svgElement('svg', { class: 'flask', viewBox: '0 0 24 28', 'aria-hidden': 'true' }, [svgElement('path', { d: FLASK })]);
+    icon.style.setProperty('--liquid', color);
+    return icon;
+  }
+
+  function arrowNodes({ arrow }) {
+    return arrow ? [element('span', { 'aria-hidden': 'true' }, [arrow]), ' '] : [];
+  }
+
+  function copyOf(choice) {
+    return { ...choice, parts: [...choice.parts] };
+  }
+
+  function hasLiquid() {
+    return state.choice.parts.some((part) => part > 0);
+  }
+
+  function shownCooks() {
+    return state.cooking ? state.game.cooks.slice(0, -1) : state.game.cooks;
+  }
+
+  function controlDom({ key, label, name, fill }) {
+    const input = element('input', { id: key, name: key, type: 'range' });
+    const output = element('span', { class: 'value' });
+    const labelElement = element('label', { for: key }, label);
+    const less = element('button', { type: 'button', class: 'step less', 'aria-label': `Less ${name}` }, ['−']);
+    const more = element('button', { type: 'button', class: 'step more', 'aria-label': `More ${name}` }, ['+']);
+    const root = element('div', { class: 'control', 'data-key': key }, [
+      element('div', { class: 'control-head' }, [labelElement, output]),
+      element('div', { class: 'control-row' }, [less, input, more]),
+    ]);
+    if (fill) {
+      input.style.setProperty('--track-fill', fill);
+    }
+    return { root, input, output, label: labelElement, less, more };
+  }
+
+  function holdToRepeat(button, step) {
+    let delay = null;
+    let repeat = null;
+    let held = false;
+    const stop = () => {
+      window.clearTimeout(delay);
+      window.clearInterval(repeat);
+      delay = null;
+      repeat = null;
+    };
+    const tick = () => {
+      if (button.disabled || !button.isConnected) {
+        stop();
+        return;
+      }
+      held = true;
+      step();
+      if (button.disabled) {
+        stop();
+      }
+    };
+    button.addEventListener('pointerdown', (event) => {
+      if (!event.isPrimary || event.button !== 0 || button.disabled) {
+        return;
+      }
+      stop();
+      held = false;
+      delay = window.setTimeout(() => {
+        tick();
+        repeat = window.setInterval(tick, HOLD.every);
+      }, HOLD.delay);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave', 'blur'].forEach((type) => button.addEventListener(type, stop));
+    button.addEventListener('click', (event) => {
+      if (held && event.detail > 0) {
+        held = false;
+        return;
+      }
+      step();
+    });
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+  }
+
+  function wire(view) {
+    const change = (value) => {
+      view.set(value);
+      renderInputs();
+    };
+    view.dom.input.addEventListener('input', () => change(view.dom.input.valueAsNumber));
+    holdToRepeat(view.dom.less, () => change(AlchemyView.stepped(view.control(), view.get(), -1)));
+    holdToRepeat(view.dom.more, () => change(AlchemyView.stepped(view.control(), view.get(), 1)));
+  }
+
+  function addHint(view) {
+    const hint = element('span', { class: 'hint' });
+    view.dom.label.append(' ', hint);
+    return hint;
+  }
+
+  function addCookHint(view) {
+    const hint = addHint(view);
+    view.extra = (control) => {
+      hint.textContent = AlchemyView.cookHint(control);
+    };
+  }
+
+  function addCoolDownHint(view) {
+    const hint = addHint(view);
+    hint.textContent = COOL_DOWN_HINT;
+    view.extra = (control, value) => {
+      hint.hidden = value === control.min;
+    };
+  }
+
+  function liquidView(liquid, index) {
+    const key = `part-${index}`;
+    const view = {
+      dom: controlDom({ key, label: [flaskIcon(liquid.color), element('span', { class: 'liquid-name' }, [liquid.name])], name: liquid.name, fill: liquid.color }),
+      control: () => AlchemyRecipe.CONTROLS.parts,
+      get: () => state.choice.parts[index],
+      set: (value) => {
+        state.choice.parts[index] = value;
+      },
+      text: (value) => AlchemyView.partsValue(value, AlchemyRecipe.proportions(state.choice.parts)[index]),
+      extra: () => {},
+    };
+    wire(view);
+    return view;
+  }
+
+  function valueView(spec) {
+    const view = {
+      dom: controlDom({ ...spec, label: [spec.label] }),
+      control: () => AlchemyRecipe.controlOf(state.game.recipe, spec.key),
+      get: () => state.choice[spec.key],
+      set: (value) => {
+        state.choice[spec.key] = value;
+      },
+      text: (value) => AlchemyView.valueParts(spec.key, value),
+      extra: () => {},
+    };
+    wire(view);
+    if (spec.key === 'cookMinutes') {
+      addCookHint(view);
+    }
+    if (spec.key === 'coolDownMinutes') {
+      addCoolDownHint(view);
+    }
+    byId(spec.list).append(view.dom.root);
+    return view;
+  }
+
+  function showView(view) {
+    const control = view.control();
+    const value = view.get();
+    const { input, output, less, more } = view.dom;
+    const { text, note } = view.text(value);
+    Object.assign(input, { min: control.min, max: control.max, step: control.step });
+    input.value = String(value);
+    input.style.setProperty('--fill', `${AlchemyView.trackFill(control, value)}%`);
+    input.setAttribute('aria-valuetext', note ? `${text} ${note}` : text);
+    output.replaceChildren(text, ...(note ? [' ', element('span', { class: 'note' }, [note])] : []));
+    const active = AlchemyView.activeButtons(control, value);
+    less.disabled = !active.less;
+    more.disabled = !active.more;
+    view.extra(control, value);
+  }
+
+  function mixBar(parts, { changed = [], allLiquids = false } = {}) {
+    const bar = element('div', { class: 'mix-bar', 'aria-hidden': 'true' });
+    state.game.recipe.liquids.forEach((liquid, index) => {
+      if (allLiquids || parts[index] > 0) {
+        const segment = element('span', { class: changed[index] ? 'segment changed' : 'segment' }, [String(parts[index])]);
+        segment.classList.toggle('zero', parts[index] === 0);
+        segment.style.setProperty('--liquid', liquid.color);
+        segment.style.setProperty('--parts', String(parts[index]));
+        bar.append(segment);
+      }
+    });
+    bar.classList.toggle('empty', bar.childElementCount === 0);
+    return bar;
+  }
+
+  function hexChannels(hex) {
+    return [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
+  }
+
+  function mixColor(parts) {
+    const shares = AlchemyRecipe.proportions(parts);
+    const channels = [0, 0, 0];
+    state.game.recipe.liquids.forEach((liquid, index) => {
+      hexChannels(liquid.color).forEach((value, channel) => {
+        channels[channel] += shares[index] * value;
+      });
+    });
+    return `rgb(${channels.map(Math.round).join(' ')})`;
+  }
+
+  function renderMixBar() {
+    const bar = mixBar(state.choice.parts);
+    bar.id = 'mix-bar';
+    byId('mix-bar').replaceWith(bar);
+  }
+
+  function potChoice() {
+    return state.cooking ? state.game.cooks.at(-1).choice : state.choice;
+  }
+
+  function renderPot() {
+    const choice = potChoice();
+    const weight = AlchemyRecipe.CONTROLS.stoneGrams;
+    const heat = AlchemyRecipe.CONTROLS.temperature;
+    const stoneSize = STONE_SIZE.smallest + STONE_SIZE.growth * Math.sqrt(choice.stoneGrams / weight.max);
+    const flameSize = FLAME_SIZE.smallest + (FLAME_SIZE.growth * (choice.temperature - heat.min)) / (heat.max - heat.min);
+    byId('potion').style.fill = choice.parts.some((part) => part > 0) ? mixColor(choice.parts) : '';
+    byId('stone').setAttribute('transform', `translate(60 30) scale(${stoneSize.toFixed(3)})`);
+    byId('stone').style.setProperty('--stone', AlchemyView.potStoneColor(state.game.cooks, choice));
+    byId('flames').style.setProperty('--flame', flameSize.toFixed(3));
+  }
+
+  function renderSchedule() {
+    const picture = AlchemyView.schedulePicture(state.choice);
+    const top = SCHEDULE.base - picture.height * (SCHEDULE.base - SCHEDULE.top);
+    const points = [[0, SCHEDULE.base], [picture.heatUp, top], [100 - picture.coolDown, top], [100, SCHEDULE.base]];
+    const text = points.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+    byId('heat-line').setAttribute('points', text);
+    byId('heat-area').setAttribute('points', text);
+    const label = byId('schedule-temperature');
+    label.textContent = AlchemyView.valueText('temperature', state.choice.temperature);
+    label.style.left = `${Math.min(Math.max(picture.heatUp + picture.cooking / 2, 15), 85)}%`;
+    label.style.top = `${top}px`;
+  }
+
+  function cookButtons() {
+    return document.querySelectorAll('.cook');
+  }
+
+  function renderCookButtons() {
+    const over = AlchemyGame.isOver(state.game);
+    const text = state.cooking ? 'Cooking…' : AlchemyView.cookButtonText(state.game, hasLiquid(), state.nextLevel);
+    cookButtons().forEach((button) => {
+      button.textContent = text;
+      button.disabled = state.cooking || (!over && !hasLiquid());
+    });
+    byId('new-game').hidden = over && !state.cooking;
+  }
+
+  function renderLevel() {
+    document.querySelectorAll('input[name="level"]').forEach((input) => {
+      input.checked = input.value === state.nextLevel;
+    });
+    byId('goal').textContent = AlchemyView.goalText(state.game);
+    byId('level-hint').textContent = AlchemyView.levelHint(state.game, state.nextLevel);
+    byId('new-game').textContent = AlchemyView.newGameText(state.nextLevel);
+  }
+
+  function slot(stone, index, best) {
+    const item = element('li', { class: !stone ? 'slot' : stone === best ? 'slot filled best' : 'slot filled' }, [
+      element('span', { class: 'sr-only' }, [AlchemyView.slotText(stone, index, best)]),
+    ]);
+    if (stone) {
+      item.style.setProperty('--quality', String(stone.quality));
+    }
+    return item;
+  }
+
+  function renderChart(cooks, best) {
+    byId('slots').replaceChildren(...Array.from({ length: AlchemyGame.MAX_COOKS }, (_, index) => slot(cooks[index], index, best)));
+    const label = AlchemyView.bestLabel(cooks, best);
+    const node = byId('best-label');
+    node.hidden = label === null;
+    if (label !== null) {
+      node.textContent = label.text;
+      node.style.setProperty('--center', String(label.center));
+    }
+  }
+
+  function renderPanel() {
+    const cooks = shownCooks();
+    const shown = { ...state.game, cooks };
+    const last = cooks.at(-1);
+    const best = AlchemyGame.bestStone(shown);
+    const result = state.cooking ? { tone: '', arrow: '', text: 'Cooking…' } : AlchemyView.resultLine(shown);
+    byId('last-quality').textContent = state.cooking ? '…' : last ? AlchemyGame.percentText(last.quality) : '—';
+    const resultLine = byId('result-line');
+    resultLine.className = `result-line ${result.tone}`.trim();
+    resultLine.replaceChildren(...arrowNodes(result), result.text);
+    const bar = byId('quality-bar');
+    bar.classList.toggle('empty', best === null);
+    bar.style.setProperty('--last', `${last ? 100 * last.quality : 0}%`);
+    bar.style.setProperty('--best', `${best ? 100 * best.quality : 0}%`);
+    renderChart(cooks, best);
+  }
+
+  function liquidList(parts, changed) {
+    const shares = AlchemyRecipe.proportions(parts);
+    return element('dl', { class: 'stone-liquids' }, state.game.recipe.liquids.map((liquid, index) => element('div', { class: 'stone-value' }, [
+      element('dt', {}, [flaskIcon(liquid.color), liquid.name]),
+      element('dd', changed[index] ? { class: 'changed' } : {}, [AlchemyView.partsValue(parts[index], shares[index]).text]),
+    ])));
+  }
+
+  function markNodes(mark, change) {
+    if (mark.tone === 'best') {
+      return [element('span', { class: 'stone-mark best-badge' }, [element('span', { 'aria-hidden': 'true' }, [mark.arrow]), ` ${mark.text}`])];
+    }
+    if (mark.text === '') {
+      return [];
+    }
+    return [
+      element('span', { class: `stone-mark ${mark.tone}`.trim(), 'aria-hidden': 'true' }, [mark.arrow ? `${mark.arrow} ${mark.text}` : mark.text]),
+      element('span', { class: 'sr-only' }, [change.text]),
+    ];
+  }
+
+  function stoneItem(cooks, index, best, open) {
+    const stone = cooks[index];
+    const changed = AlchemyView.changes(stone.choice, index > 0 ? cooks[index - 1].choice : null);
+    const change = AlchemyView.stoneChange(cooks, index);
+    const summary = element('summary', { class: 'stone-summary' }, [
+      element('span', { class: 'stone-name' }, [`Stone ${index + 1}`]),
+      element('span', { class: 'stone-score' }, [
+        element('span', { class: 'stone-quality' }, [AlchemyGame.percentText(stone.quality)]),
+        ...markNodes(AlchemyView.stoneMark(cooks, index, best), change),
+      ]),
+      element('span', { class: 'chevron', 'aria-hidden': 'true' }),
+    ]);
+    const values = element('dl', { class: 'stone-values' });
+    AlchemyView.VALUE_KEYS.forEach((key) => {
+      const attributes = changed.values.includes(key) ? { 'data-key': key, class: 'changed' } : { 'data-key': key };
+      values.append(element('div', { class: 'stone-value' }, [
+        element('dt', {}, [VALUE_LABELS[key]]),
+        element('dd', attributes, [AlchemyView.valueParts(key, stone.choice[key]).text]),
+      ]));
+    });
+    const use = element('button', { type: 'button', class: 'use' }, ['Use these values']);
+    use.addEventListener('click', () => {
+      state.choice = copyOf(stone.choice);
+      renderInputs();
+    });
+    const details = element('details', { class: stone === best ? 'stone best' : 'stone', 'data-stone': String(index + 1) }, [
+      summary,
+      element('div', { class: 'stone-body' }, [
+        element('p', { class: `stone-change ${change.tone}`.trim() }, [...arrowNodes(change), change.text]),
+        mixBar(stone.choice.parts, { changed: changed.parts, allLiquids: true }),
+        liquidList(stone.choice.parts, changed.parts),
+        values,
+        use,
+      ]),
+    ]);
+    details.open = open;
+    return element('li', {}, [details]);
+  }
+
+  function renderStones() {
+    const list = byId('stones');
+    const open = new Set([...list.querySelectorAll('details[open]')].map((details) => details.dataset.stone));
+    const cooks = shownCooks();
+    const best = AlchemyGame.bestStone({ ...state.game, cooks });
+    byId('no-stone').hidden = cooks.length > 0;
+    list.replaceChildren(...AlchemyView.stoneOrder(cooks, best).map((index) => stoneItem(cooks, index, best, open.has(String(index + 1)))));
+  }
+
+  function renderInputs() {
+    [...liquidViews, ...valueViews].forEach(showView);
+    renderMixBar();
+    renderPot();
+    renderSchedule();
+    renderCookButtons();
+  }
+
+  function render() {
+    renderInputs();
+    renderPanel();
+    renderStones();
+    renderLevel();
+  }
+
+  function cookMilliseconds() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? SHORT_COOK_MILLISECONDS : COOK_MILLISECONDS;
+  }
+
+  function finishCook() {
+    state.cooking = false;
+    state.timer = null;
+    byId('pot-panel').classList.remove('cooking');
+    render();
+  }
+
+  function startGame() {
+    window.clearTimeout(state.timer);
+    byId('pot-panel').classList.remove('cooking');
+    byId('stones').replaceChildren();
+    Object.assign(state, { game: AlchemyGame.newGame(Math.random, state.nextLevel), cooking: false, timer: null, ignoreCookPressUntil: 0 });
+    state.choice = AlchemyRecipe.startChoice(state.game.recipe);
+    liquidViews = state.game.recipe.liquids.map(liquidView);
+    byId('liquids').replaceChildren(...liquidViews.map((view) => view.dom.root));
+    render();
+  }
+
+  function isSecondTapOnNewGame(event) {
+    return event.detail > 0 && event.timeStamp < state.ignoreCookPressUntil;
+  }
+
+  function cookStone(event) {
+    if (state.cooking || isSecondTapOnNewGame(event)) {
+      return;
+    }
+    if (AlchemyGame.isOver(state.game)) {
+      startGame();
+      state.ignoreCookPressUntil = event.timeStamp + DOUBLE_TAP_MILLISECONDS;
+      return;
+    }
+    state.game = AlchemyGame.cook(state.game, state.choice);
+    state.cooking = true;
+    byId('pot-panel').classList.add('cooking');
+    render();
+    state.timer = window.setTimeout(finishCook, cookMilliseconds());
+  }
+
+  function chooseLevel(level) {
+    state.nextLevel = level;
+    if (state.game.cooks.length === 0) {
+      startGame();
+      return;
+    }
+    renderLevel();
+    renderCookButtons();
+  }
+
+  function keepValuesOnVerticalSwipes() {
+    let swipe = null;
+    document.addEventListener('touchstart', (event) => {
+      const onTrack = event.target instanceof HTMLInputElement && event.target.type === 'range' && event.touches.length === 1;
+      swipe = onTrack ? { x: event.touches[0].clientX, y: event.touches[0].clientY, recipe: state.game.recipe, choice: copyOf(state.choice) } : null;
+    }, { passive: true });
+    document.addEventListener('touchmove', (event) => {
+      if (swipe === null) {
+        return;
+      }
+      const dx = Math.abs(event.touches[0].clientX - swipe.x);
+      const dy = Math.abs(event.touches[0].clientY - swipe.y);
+      if (dx === dy) {
+        return;
+      }
+      if (dy > dx && swipe.recipe === state.game.recipe) {
+        state.choice = swipe.choice;
+        renderInputs();
+      }
+      swipe = null;
+    }, { passive: true });
+  }
+
+  valueViews = VALUE_CONTROLS.map(valueView);
+  byId('stone').append(...gemPaths());
+  cookButtons().forEach((button) => button.addEventListener('click', cookStone));
+  byId('new-game').addEventListener('click', startGame);
+  document.querySelectorAll('input[name="level"]').forEach((input) => input.addEventListener('change', () => chooseLevel(input.value)));
+  keepValuesOnVerticalSwipes();
+  startGame();
+})();
+  </script>
+</body>
+</html>
