@@ -1,0 +1,1757 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>The grid game</title>
+  <link rel="icon" href="data:,">
+  <style>
+:root {
+  color-scheme: light;
+  --page: #eef0f3;
+  --card: #ffffff;
+  --ink: #1d1a33;
+  --ink-secondary: #4a4a5e;
+  --soft: #f1f2f6;
+  --disabled-ink: #8a8b9c;
+  --disabled: #e3e4ea;
+  --outline: 2px solid var(--ink);
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 18px;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--page);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 20px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.top,
+.board {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+.top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-block: 16px;
+}
+
+.goal,
+.note,
+.hint {
+  color: var(--ink-secondary);
+}
+
+.hint,
+.note {
+  font-size: 16px;
+}
+
+.level-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.field label,
+.group-label {
+  font-weight: 700;
+}
+
+.mode-field {
+  flex: 1 1 100%;
+}
+
+.seed-hint {
+  flex: 1 1 100%;
+}
+
+select,
+input {
+  min-height: 48px;
+  border: var(--outline);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--card);
+  font: inherit;
+}
+
+select {
+  width: 100%;
+  padding: 0 22px 0 8px;
+  font-size: 16px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.select-box {
+  position: relative;
+}
+
+.select-box::after {
+  position: absolute;
+  top: calc(50% - 3px);
+  right: 10px;
+  width: 8px;
+  height: 6px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  pointer-events: none;
+  content: "";
+}
+
+input {
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.stepper,
+.chip-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.number {
+  width: 88px;
+  text-align: center;
+  font-family: var(--mono);
+}
+
+button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border: var(--outline);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--card);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  border-color: var(--disabled-ink);
+  color: var(--disabled-ink);
+  background: var(--disabled);
+  cursor: default;
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.primary {
+  color: #ffffff;
+  background: var(--ink);
+}
+
+.start-level {
+  flex: 1 1 100%;
+}
+
+.start-level:disabled {
+  visibility: hidden;
+}
+
+.nowrap,
+.place,
+.values {
+  white-space: nowrap;
+}
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-bottom: 32px;
+}
+
+.play {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+  padding: 16px;
+  border: var(--outline);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.card > * + *,
+#compose > * + * {
+  margin-top: 12px;
+}
+
+.image-box {
+  width: 100%;
+}
+
+.image {
+  display: block;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.cell-list {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cell-button {
+  width: 100%;
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 400;
+  text-align: left;
+}
+
+.cell-button[aria-pressed="true"],
+.chip[aria-pressed="true"] {
+  color: #ffffff;
+  background: var(--ink);
+}
+
+.key-group + .key-group {
+  margin-top: 12px;
+}
+
+.group-label {
+  margin-bottom: 8px;
+}
+
+.key-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 8px;
+}
+
+.key {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 8px;
+  font-family: var(--mono);
+}
+
+.key-word {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.key-note {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.key-note:empty {
+  display: none;
+}
+
+.note-key {
+  border: var(--outline);
+  border-radius: 12px;
+  gap: 4px;
+}
+
+.note-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 4px;
+  border-width: 1px;
+  border-radius: 8px;
+  font-family: var(--mono);
+  font-size: 16px;
+  text-align: center;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  padding-inline: 12px;
+  font-family: var(--mono);
+}
+
+.chip-tools {
+  flex-wrap: wrap;
+}
+
+.typed {
+  display: none;
+}
+
+.typed-row {
+  display: flex;
+  gap: 8px;
+}
+
+.typed-row input {
+  flex: 1 1 auto;
+  font-family: var(--mono);
+}
+
+.send {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+}
+
+.send-count {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.end-text {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.end-panel > * + * {
+  margin-top: 12px;
+}
+
+.trials-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.distances,
+.trial-tokens {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+
+.distances {
+  font-weight: 700;
+}
+
+.trials {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trial {
+  border: var(--outline);
+  border-radius: 16px;
+  background: var(--card);
+}
+
+.trial summary {
+  min-height: 56px;
+  padding: 14px 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trial-body {
+  padding: 0 16px 16px;
+}
+
+.trial-body > * + * {
+  margin-top: 12px;
+}
+
+.trial-tokens {
+  font-size: 16px;
+}
+
+@media (max-width: 359px) {
+  .top,
+  .board {
+    padding-inline: 12px;
+  }
+
+  .card {
+    padding: 12px;
+  }
+
+  .trial summary {
+    padding-inline: 12px;
+  }
+
+  .trial-body {
+    padding: 0 12px 12px;
+  }
+}
+
+@media (min-width: 900px) {
+  .top,
+  .board {
+    padding-inline: 24px;
+  }
+
+  .mode-field {
+    flex: 0 1 360px;
+  }
+
+  .start-level {
+    flex: 0 1 auto;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: 480px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
+
+  .target-card {
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+
+  .target-cells-box {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 152px;
+  }
+
+  .target-cells-box .cell-list {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .typed {
+    display: block;
+  }
+}
+
+@media (min-width: 900px) and (max-height: 599px) {
+  .target-card {
+    position: static;
+    max-height: none;
+  }
+}
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="title">
+      <h1>The grid game</h1>
+      <p class="goal">Each token is a color or an action. The goal is to make the target image.</p>
+    </div>
+    <div class="level-bar">
+      <div class="field mode-field">
+        <label for="mode">Mode</label>
+        <div class="select-box"><select id="mode"></select></div>
+      </div>
+      <div class="field">
+        <label for="seed">Seed</label>
+        <div class="stepper">
+          <button id="seed-less" type="button" aria-label="Previous seed">−</button>
+          <input id="seed" class="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" spellcheck="false" aria-describedby="seed-hint" value="0">
+          <button id="seed-more" type="button" aria-label="Next seed">+</button>
+        </div>
+      </div>
+      <button id="start-level" type="button" class="start-level" disabled><span id="start-action" class="nowrap">Start Easy</span> · <span id="start-seed" class="nowrap">seed 0</span></button>
+      <p id="seed-hint" class="hint seed-hint">Seeds 0 to 99 are the benchmark levels.</p>
+    </div>
+  </header>
+
+  <main id="board" class="board">
+    <section id="target-card" class="card target-card" aria-labelledby="target-title">
+      <h2 id="target-title">Target image</h2>
+      <p id="start-text" class="note" hidden>The grid already has colors on some cells at the start.</p>
+      <div class="image-box"><canvas id="target-image" class="image" role="img" aria-label="Target image"></canvas></div>
+      <div id="target-cells-box" class="target-cells-box" hidden>
+        <p class="group-label">Colored cells</p>
+        <ol id="target-cells" class="cell-list"></ol>
+      </div>
+    </section>
+
+    <div class="play">
+      <section class="card composer" aria-labelledby="composer-title">
+        <h2 id="composer-title">Your tokens</h2>
+        <div id="compose">
+          <div id="keys" class="keys"></div>
+          <p><button id="edit-notes" type="button" aria-pressed="false">Edit notes</button></p>
+          <p id="no-tokens" class="note">No tokens yet. A tap on a word adds a token.</p>
+          <ol id="chips" class="chips" aria-label="Tokens of the next trial"></ol>
+          <div id="chip-tools" class="chip-tools" hidden>
+            <button id="count-less" type="button" aria-label="One token less">−</button>
+            <input id="count" class="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" spellcheck="false" aria-label="Token count of the selected chip">
+            <button id="count-more" type="button" aria-label="One token more">+</button>
+            <button id="remove-chip" type="button">Remove</button>
+          </div>
+          <div class="typed">
+            <label for="typed" class="group-label">Type or paste words</label>
+            <div class="typed-row">
+              <input id="typed" type="text" autocomplete="off" spellcheck="false" aria-describedby="typed-note">
+              <button id="add-typed" type="button">Add</button>
+            </div>
+            <p id="typed-note" class="note" aria-live="polite"></p>
+          </div>
+          <button id="send" type="button" class="primary send"><span id="send-action">Send trial 1 of 5</span><span id="send-count" class="send-count">empty trial</span></button>
+        </div>
+        <div id="end-panel" class="end-panel" hidden>
+          <p id="end-text" class="end-text" role="status"></p>
+          <button id="next-level" type="button" class="primary">Next level · seed 1</button>
+        </div>
+      </section>
+
+      <section class="trials-box" aria-label="Trials">
+        <p id="distances" class="distances" role="status">Distances: none</p>
+        <ol id="trials" class="trials"></ol>
+      </section>
+    </div>
+  </main>
+  <script id="random-script">
+'use strict';
+
+const GridRandom = (() => {
+  const WORD_64 = (1n << 64n) - 1n;
+  const ROUNDS = 80;
+  const BLOCK_BYTES = 128;
+  const LENGTH_BYTES = 16;
+  const STATE_SIZE = 624;
+  const SHIFT_SIZE = 397;
+  const TWIST_MATRIX = 0x9908b0df;
+  const UPPER_BIT = 0x80000000;
+  const LOWER_BITS = 0x7fffffff;
+  const ARRAY_SEED = 19650218;
+  const WORD_32 = 2 ** 32;
+  const SMALL_SET = 21;
+  const SMALL_SAMPLE = 5;
+
+  function primes(count) {
+    const found = [];
+    for (let number = 2; found.length < count; number += 1) {
+      if (found.every((prime) => number % prime !== 0)) {
+        found.push(number);
+      }
+    }
+    return found;
+  }
+
+  function integerRoot(value, degree) {
+    let low = 0n;
+    let high = 1n;
+    while (high ** degree <= value) {
+      high *= 2n;
+    }
+    while (high - low > 1n) {
+      const middle = (low + high) / 2n;
+      [low, high] = middle ** degree <= value ? [middle, high] : [low, middle];
+    }
+    return low;
+  }
+
+  function fractionBits(prime, degree) {
+    return integerRoot(BigInt(prime) << (64n * degree), degree) & WORD_64;
+  }
+
+  const ROUND_CONSTANTS = primes(ROUNDS).map((prime) => fractionBits(prime, 3n));
+  const FIRST_HASH = primes(8).map((prime) => fractionBits(prime, 2n));
+
+  function rotate(word, count) {
+    return ((word >> count) | (word << (64n - count))) & WORD_64;
+  }
+
+  function paddedMessage(bytes) {
+    const message = new Uint8Array(Math.ceil((bytes.length + LENGTH_BYTES + 1) / BLOCK_BYTES) * BLOCK_BYTES);
+    message.set(bytes);
+    message[bytes.length] = 0x80;
+    const bits = BigInt(bytes.length) * 8n;
+    for (let index = 0; index < LENGTH_BYTES; index += 1) {
+      message[message.length - 1 - index] = Number((bits >> BigInt(8 * index)) & 0xffn);
+    }
+    return message;
+  }
+
+  function bigWord(bytes, offset) {
+    return bytes.slice(offset, offset + 8).reduce((word, byte) => (word << 8n) | BigInt(byte), 0n);
+  }
+
+  function messageSchedule(message, offset) {
+    const words = Array.from({ length: 16 }, (_, index) => bigWord(message, offset + 8 * index));
+    for (let index = 16; index < ROUNDS; index += 1) {
+      const early = words[index - 15];
+      const late = words[index - 2];
+      const mixedEarly = rotate(early, 1n) ^ rotate(early, 8n) ^ (early >> 7n);
+      const mixedLate = rotate(late, 19n) ^ rotate(late, 61n) ^ (late >> 6n);
+      words.push((words[index - 16] + mixedEarly + words[index - 7] + mixedLate) & WORD_64);
+    }
+    return words;
+  }
+
+  function compress(hash, schedule) {
+    const work = [...hash];
+    for (let round = 0; round < ROUNDS; round += 1) {
+      const [a, b, c, , e, f, g, h] = work;
+      const first = (h + (rotate(e, 14n) ^ rotate(e, 18n) ^ rotate(e, 41n)) + ((e & f) ^ (~e & g)) + ROUND_CONSTANTS[round] + schedule[round]) & WORD_64;
+      const second = (rotate(a, 28n) ^ rotate(a, 34n) ^ rotate(a, 39n)) + ((a & b) ^ (a & c) ^ (b & c));
+      work.pop();
+      work.unshift((first + second) & WORD_64);
+      work[4] = (work[4] + first) & WORD_64;
+    }
+    return hash.map((word, index) => (word + work[index]) & WORD_64);
+  }
+
+  function sha512(bytes) {
+    const message = paddedMessage(bytes);
+    let hash = FIRST_HASH;
+    for (let offset = 0; offset < message.length; offset += BLOCK_BYTES) {
+      hash = compress(hash, messageSchedule(message, offset));
+    }
+    return Uint8Array.from(hash.flatMap((word) => Array.from({ length: 8 }, (_, index) => Number((word >> BigInt(56 - 8 * index)) & 0xffn))));
+  }
+
+  function keyWords(bytes) {
+    const words = [];
+    for (let end = bytes.length; end > 0; end -= 4) {
+      words.push(bytes.slice(Math.max(0, end - 4), end).reduce((word, byte) => word * 256 + byte, 0));
+    }
+    while (words.length > 1 && words[words.length - 1] === 0) {
+      words.pop();
+    }
+    return words;
+  }
+
+  function textKey(text) {
+    const bytes = new TextEncoder().encode(text);
+    const seed = new Uint8Array(bytes.length + 64);
+    seed.set(bytes);
+    seed.set(sha512(bytes), bytes.length);
+    return keyWords(seed);
+  }
+
+  function integerKey(value) {
+    const high = Math.floor(value / WORD_32);
+    return high > 0 ? [value % WORD_32, high] : [value];
+  }
+
+  function sampleSetSize(count) {
+    if (count <= SMALL_SAMPLE) {
+      return SMALL_SET;
+    }
+    let table = 1;
+    while (table < 3 * count) {
+      table *= 4;
+    }
+    return SMALL_SET + table;
+  }
+
+  class PythonRandom {
+    constructor(key) {
+      this.state = new Uint32Array(STATE_SIZE);
+      this.index = STATE_SIZE;
+      this.fill(ARRAY_SEED);
+      this.mix(key);
+    }
+
+    fill(seed) {
+      const state = this.state;
+      state[0] = seed;
+      for (let index = 1; index < STATE_SIZE; index += 1) {
+        state[index] = Math.imul(1812433253, state[index - 1] ^ (state[index - 1] >>> 30)) + index;
+      }
+    }
+
+    mix(key) {
+      const state = this.state;
+      let index = 1;
+      const step = (value) => {
+        state[index] = value;
+        index += 1;
+        if (index >= STATE_SIZE) {
+          state[0] = state[STATE_SIZE - 1];
+          index = 1;
+        }
+      };
+      const previous = () => state[index - 1] ^ (state[index - 1] >>> 30);
+      for (let count = Math.max(STATE_SIZE, key.length), position = 0; count > 0; count -= 1, position = (position + 1) % key.length) {
+        step(((state[index] ^ Math.imul(previous(), 1664525)) >>> 0) + key[position] + position);
+      }
+      for (let count = STATE_SIZE - 1; count > 0; count -= 1) {
+        step(((state[index] ^ Math.imul(previous(), 1566083941)) >>> 0) - index);
+      }
+      state[0] = UPPER_BIT;
+    }
+
+    twist() {
+      const state = this.state;
+      for (let index = 0; index < STATE_SIZE; index += 1) {
+        const bits = (state[index] & UPPER_BIT) | (state[(index + 1) % STATE_SIZE] & LOWER_BITS);
+        state[index] = state[(index + SHIFT_SIZE) % STATE_SIZE] ^ (bits >>> 1) ^ (bits & 1 ? TWIST_MATRIX : 0);
+      }
+      this.index = 0;
+    }
+
+    uint32() {
+      if (this.index >= STATE_SIZE) {
+        this.twist();
+      }
+      let value = this.state[this.index];
+      this.index += 1;
+      value ^= value >>> 11;
+      value ^= (value << 7) & 0x9d2c5680;
+      value ^= (value << 15) & 0xefc60000;
+      return (value ^ (value >>> 18)) >>> 0;
+    }
+
+    random() {
+      const high = this.uint32() >>> 5;
+      const low = this.uint32() >>> 6;
+      return (high * 67108864 + low) / 9007199254740992;
+    }
+
+    getrandbits(count) {
+      if (!Number.isInteger(count) || count < 0 || count > 32) {
+        throw new RangeError(`The bit count must be from 0 to 32, not ${count}.`);
+      }
+      return count === 0 ? 0 : this.uint32() >>> (32 - count);
+    }
+
+    randbelow(limit) {
+      if (!Number.isInteger(limit) || limit < 1 || limit >= WORD_32) {
+        throw new RangeError(`The limit must be from 1 to 2 ** 32 - 1, not ${limit}.`);
+      }
+      const bits = 32 - Math.clz32(limit);
+      let value = this.getrandbits(bits);
+      while (value >= limit) {
+        value = this.getrandbits(bits);
+      }
+      return value;
+    }
+
+    randrange(start, stop) {
+      return stop === undefined ? this.randbelow(start) : start + this.randbelow(stop - start);
+    }
+
+    randint(low, high) {
+      return this.randrange(low, high + 1);
+    }
+
+    choice(items) {
+      return items[this.randbelow(items.length)];
+    }
+
+    choices(items, count) {
+      return Array.from({ length: count }, () => items[Math.floor(this.random() * items.length)]);
+    }
+
+    sample(items, count) {
+      const size = items.length;
+      if (!Number.isInteger(count) || count < 0 || count > size) {
+        throw new RangeError(`A sample of ${count} items needs a population of ${count} items or more, not ${size}.`);
+      }
+      return size <= sampleSetSize(count) ? this.poolSample(items, count) : this.setSample(items, count);
+    }
+
+    poolSample(items, count) {
+      const pool = [...items];
+      return Array.from({ length: count }, (_, index) => {
+        const picked = this.randbelow(pool.length - index);
+        const item = pool[picked];
+        pool[picked] = pool[pool.length - index - 1];
+        return item;
+      });
+    }
+
+    setSample(items, count) {
+      const taken = new Set();
+      return Array.from({ length: count }, () => {
+        let picked = this.randbelow(items.length);
+        while (taken.has(picked)) {
+          picked = this.randbelow(items.length);
+        }
+        taken.add(picked);
+        return items[picked];
+      });
+    }
+  }
+
+  function seeded(seed) {
+    if (typeof seed === 'string') {
+      return new PythonRandom(textKey(seed));
+    }
+    if (!Number.isSafeInteger(seed) || seed < 0) {
+      throw new RangeError(`A seed is a text or an integer from 0 to 2 ** 53 - 1, not ${seed}.`);
+    }
+    return new PythonRandom(integerKey(seed));
+  }
+
+  return { sha512, seeded };
+})();
+  </script>
+  <script id="rules-script">
+'use strict';
+
+const GridGame = ((Random) => {
+  const EMPTY = '.';
+  const COLOR_CHARACTERS = '#%@*+=&$~';
+  const MORE_COLOR_CHARACTERS = `${COLOR_CHARACTERS}!?^<>/|-()[]{}`;
+  const LETTERS = 'abcdefghijklmnopqrstuvwxyz';
+  const MOVES = { up: [-1, 0], left: [0, -1], right: [0, 1], down: [1, 0] };
+  const TELEPORTS = ['teleport_up', 'teleport_left', 'teleport_right', 'teleport_down'];
+  const TELEPORT_RANDOM = 'teleport_random';
+  const START_TEXT = 'The grid already has colors on some cells at the start.';
+  const OUTPUT_FORMAT = 'Output format: reply with tokens only, separated by spaces. Each token is a color or an action. '
+    + 'The goal is to make the target image. A reply with any other token is rejected.';
+  const MAX_SEED = 9999;
+
+  function mode(values) {
+    return { wordLength: 3, startCells: null, actions: Object.keys(MOVES), palette: COLOR_CHARACTERS, mixed: false, ...values };
+  }
+
+  const ALL_ACTIONS = [...Object.keys(MOVES), ...TELEPORTS];
+  const MODES = {
+    easy: mode({ size: 4, colors: [1, 2], coloredCells: [2, 4], maxTrials: 5 }),
+    medium: mode({ size: 5, colors: [3, 5], coloredCells: [5, 8], maxTrials: 8, startCells: [2, 4] }),
+    medium_hard: mode({ size: 25, colors: [3, 5], coloredCells: [5, 8], maxTrials: 8, startCells: [2, 4], actions: ALL_ACTIONS }),
+    hard: mode({ size: 50, colors: [10, 10], coloredCells: [10, 14], maxTrials: 8, startCells: [3, 5], actions: ALL_ACTIONS, palette: MORE_COLOR_CHARACTERS, mixed: true }),
+    harder: mode({
+      size: 100, colors: [15, 15], coloredCells: [15, 20], maxTrials: 15, startCells: [4, 6], actions: [...ALL_ACTIONS, TELEPORT_RANDOM], palette: MORE_COLOR_CHARACTERS, mixed: true,
+    }),
+  };
+  const MODE_NAMES = Object.keys(MODES);
+
+  function range(count) {
+    return Array.from({ length: count }, (_, index) => index);
+  }
+
+  function zipObject(keys, values) {
+    return Object.fromEntries(keys.map((key, index) => [key, values[index]]));
+  }
+
+  function isSeed(seed) {
+    return Number.isInteger(seed) && seed >= 0 && seed <= MAX_SEED;
+  }
+
+  function emptyImage(size) {
+    return Array(size).fill(EMPTY.repeat(size));
+  }
+
+  function randomWords(rng, count, length, taken = []) {
+    const words = [];
+    while (words.length < count) {
+      const word = rng.choices(LETTERS, length).join('');
+      if (!words.includes(word) && !taken.includes(word)) {
+        words.push(word);
+      }
+    }
+    return words;
+  }
+
+  function randomImage(rng, size, colors, count) {
+    const paint = [...colors, ...rng.choices(colors, count - colors.length)];
+    const cells = new Map(rng.sample(range(size * size), count).map((cell, index) => [cell, paint[index]]));
+    return range(size).map((row) => range(size).map((col) => cells.get(row * size + col) ?? EMPTY).join(''));
+  }
+
+  function randomStart(rng, target, colors, count) {
+    const cells = target.flatMap((line, row) => [...line].flatMap((cell, col) => (cell === EMPTY ? [] : [[row, col]])));
+    const chosen = rng.sample(cells, count);
+    const changed = rng.randint(1, count);
+    const start = target.map((line) => [...EMPTY.repeat(line.length)]);
+    chosen.forEach(([row, col], index) => {
+      const goal = target[row][col];
+      start[row][col] = index < changed ? rng.choice(colors.filter((color) => color !== goal)) : goal;
+    });
+    return start.map((line) => line.join(''));
+  }
+
+  function generateLevel(modeName, seed) {
+    if (!MODE_NAMES.includes(modeName) || !isSeed(seed)) {
+      throw new RangeError(`A level needs a mode of ${MODE_NAMES.join(', ')} and a seed from 0 to ${MAX_SEED}, not ${modeName} and ${seed}.`);
+    }
+    const values = MODES[modeName];
+    const rng = Random.seeded(`${modeName}:${seed}`);
+    const colors = rng.sample(values.palette, rng.randint(...values.colors));
+    const words = randomWords(rng, values.actions.length, values.wordLength);
+    const actions = zipObject(words, rng.sample(values.actions, values.actions.length));
+    const target = randomImage(rng, values.size, colors, rng.randint(...values.coloredCells));
+    const level = {
+      mode: modeName, seed, size: values.size, colors, actions, target, maxTrials: values.maxTrials,
+      start: emptyImage(values.size), characters: zipObject(colors, colors), cursor: [0, 0], words: [...colors, ...words],
+    };
+    return values.startCells === null ? level : hiddenColorLevel(rng, values, level);
+  }
+
+  function hiddenColorLevel(rng, values, level) {
+    const words = Object.keys(level.actions);
+    const names = randomWords(rng, level.colors.length, values.wordLength, words);
+    const start = randomStart(rng, level.target, level.colors, rng.randint(...values.startCells));
+    const hidden = { ...level, colors: names, start, characters: zipObject(names, level.colors), words: [...names, ...words] };
+    return values.mixed ? mixedLevel(rng, hidden) : hidden;
+  }
+
+  function mixedLevel(rng, level) {
+    const cursor = [rng.randrange(level.size), rng.randrange(level.size)];
+    return { ...level, cursor, words: rng.sample(level.words, level.words.length) };
+  }
+
+  function modulo(value, size) {
+    return ((value % size) + size) % size;
+  }
+
+  function moveCursor(action, row, col, size, rng) {
+    if (Object.hasOwn(MOVES, action)) {
+      const [rowStep, colStep] = MOVES[action];
+      return [modulo(row + rowStep, size), modulo(col + colStep, size)];
+    }
+    if (action === TELEPORT_RANDOM) {
+      return [rng.randrange(size), rng.randrange(size)];
+    }
+    const edges = { teleport_up: [0, col], teleport_left: [row, 0], teleport_right: [row, size - 1], teleport_down: [size - 1, col] };
+    return edges[action];
+  }
+
+  function runTokens(level, tokens, rng) {
+    const grid = level.start.map((line) => [...line]);
+    let [row, col] = level.cursor;
+    for (const token of tokens) {
+      if (Object.hasOwn(level.actions, token)) {
+        [row, col] = moveCursor(level.actions[token], row, col, level.size, rng);
+      } else if (Object.hasOwn(level.characters, token)) {
+        grid[row][col] = level.characters[token];
+      } else {
+        throw new RangeError(`"${token}" is not a word of this level.`);
+      }
+    }
+    return grid.map((cells) => cells.join(''));
+  }
+
+  function distance(image, target) {
+    return image.reduce((sum, line, row) => sum + [...line].filter((cell, col) => cell !== target[row][col]).length, 0);
+  }
+
+  function wordGroups(level) {
+    if (MODES[level.mode].mixed) {
+      return [{ label: 'Colors and actions', words: level.words }];
+    }
+    return [{ label: 'Colors', words: level.colors }, { label: 'Actions', words: Object.keys(level.actions) }];
+  }
+
+  function hasStartText(level) {
+    return level.start.join('') !== emptyImage(level.size).join('');
+  }
+
+  return {
+    EMPTY, COLOR_CHARACTERS, MORE_COLOR_CHARACTERS, START_TEXT, OUTPUT_FORMAT, MAX_SEED, MODES, MODE_NAMES,
+    isSeed, generateLevel, randomWords, runTokens, distance, wordGroups, hasStartText,
+  };
+})(GridRandom);
+  </script>
+  <script id="view-script">
+'use strict';
+
+const GridView = ((Game) => {
+  const MAX_COUNT = 9999;
+  const MAX_CELL = 64;
+  const TEXT_CELL = 24;
+  const LIST_FROM = 25;
+  const SMALLEST_MARK = 8;
+  const CELL_GAP = 2;
+  const RING_INSET = 2;
+  const RING_GAP = 3;
+  const SELECTED_GAP = 5;
+  const SELECTED_HALO = 7;
+  const LINE_EVERY = 10;
+  const BORDER = 3;
+  const INK = '#1d1a33';
+  const WHITE = '#ffffff';
+  const PALETTE = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+  const WHITE_TEXT = [1, 6, 7];
+  const BORDERED_COLORS = 7;
+  const IMAGE_COLORS = { empty: '#f1f2f6', dot: '#a9acbd', line: '#d3d6df', frame: '#8f92a6', outline: 'rgba(29, 26, 51, 0.5)' };
+  const CELL_FONT = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace';
+  const MODE_LABELS = { easy: 'Easy', medium: 'Medium', medium_hard: 'Medium hard', hard: 'Hard', harder: 'Harder' };
+
+  function range(start, stop) {
+    return Array.from({ length: Math.max(0, stop - start) }, (_, index) => start + index);
+  }
+
+  function plural(count, word) {
+    return `${count} ${word}${count === 1 ? '' : 's'}`;
+  }
+
+  function modeText(modeName) {
+    const { size, maxTrials } = Game.MODES[modeName];
+    return `${MODE_LABELS[modeName]} · ${size} × ${size} · ${maxTrials} trials`;
+  }
+
+  function colorNumbers(target) {
+    const numbers = {};
+    for (const character of target.join('')) {
+      if (character !== Game.EMPTY && !Object.hasOwn(numbers, character)) {
+        numbers[character] = Object.keys(numbers).length + 1;
+      }
+    }
+    return numbers;
+  }
+
+  function cellStyle(number) {
+    if (!Number.isInteger(number) || number < 1 || number > PALETTE.length + BORDERED_COLORS) {
+      throw new RangeError(`A cell color has a number from 1 to ${PALETTE.length + BORDERED_COLORS}, not ${number}.`);
+    }
+    if (number <= PALETTE.length) {
+      return { fill: PALETTE[number - 1], border: null, ink: WHITE_TEXT.includes(number) ? WHITE : INK };
+    }
+    return { fill: WHITE, border: PALETTE[number - PALETTE.length - 1], ink: INK };
+  }
+
+  function coloredCells(image) {
+    return image.flatMap((line, row) => [...line].flatMap((character, col) => (character === Game.EMPTY ? [] : [{ row, col, character }])));
+  }
+
+  function differentCells(image, target) {
+    return image.flatMap((line, row) => [...line].flatMap((trial, col) => (trial === target[row][col] ? [] : [{ row, col, trial, target: target[row][col] }])));
+  }
+
+  function placeText({ row, col }) {
+    return `row ${row + 1} · col ${col + 1}`;
+  }
+
+  function cellText(cell) {
+    return `${placeText(cell)} · ${cell.character}`;
+  }
+
+  function differenceParts(cell) {
+    return { place: placeText(cell), values: `trial ${cell.trial} · target ${cell.target}` };
+  }
+
+  function hasCellList(size) {
+    return size >= LIST_FROM;
+  }
+
+  function imageLabel(name, image) {
+    const size = image.length;
+    const grid = `${name}, ${size} × ${size} cells`;
+    return hasCellList(size) ? `${grid}, ${plural(coloredCells(image).length, 'colored cell')}` : `${grid}: ${image.join(' / ')}`;
+  }
+
+  function runsOf(tokens) {
+    const runs = [];
+    for (const word of tokens) {
+      const last = runs[runs.length - 1];
+      if (last && last.word === word && last.count < MAX_COUNT) {
+        last.count += 1;
+      } else {
+        runs.push({ word, count: 1 });
+      }
+    }
+    return runs;
+  }
+
+  function tokensOf(runs) {
+    return runs.flatMap(({ word, count }) => Array(count).fill(word));
+  }
+
+  function tokenCount(runs) {
+    return runs.reduce((sum, run) => sum + run.count, 0);
+  }
+
+  function chipText({ word, count }) {
+    return `${word} ×${count}`;
+  }
+
+  function runsText(runs) {
+    return runs.length === 0 ? 'No tokens' : runs.map(chipText).join(' · ');
+  }
+
+  function merged(runs, selected) {
+    const result = [];
+    let chosen = -1;
+    runs.forEach((run, index) => {
+      const last = result[result.length - 1];
+      if (last && last.word === run.word && last.count + run.count <= MAX_COUNT) {
+        result[result.length - 1] = { word: last.word, count: last.count + run.count };
+      } else {
+        result.push({ ...run });
+      }
+      chosen = index === selected ? result.length - 1 : chosen;
+    });
+    return { runs: result, selected: chosen };
+  }
+
+  function insertTokens({ runs, selected }, tokens) {
+    if (tokens.length === 0) {
+      return { runs, selected };
+    }
+    const added = runsOf(tokens);
+    const at = selected + 1;
+    return merged([...runs.slice(0, at), ...added, ...runs.slice(at)], at + added.length - 1);
+  }
+
+  function addToken(composer, word) {
+    return insertTokens(composer, [word]);
+  }
+
+  function setCount({ runs, selected }, count) {
+    const value = Math.min(MAX_COUNT, Math.max(1, count));
+    return { runs: runs.map((run, index) => (index === selected ? { ...run, count: value } : run)), selected };
+  }
+
+  function stepCount(composer, step) {
+    return setCount(composer, composer.runs[composer.selected].count + step);
+  }
+
+  function canStep({ runs, selected }, step) {
+    const count = runs[selected].count + step;
+    return count >= 1 && count <= MAX_COUNT;
+  }
+
+  function removeRun({ runs, selected }) {
+    const rest = runs.filter((_, index) => index !== selected);
+    return merged(rest, rest.length === 0 ? -1 : Math.max(0, selected - 1));
+  }
+
+  function useTokens(tokens) {
+    const runs = runsOf(tokens);
+    return { runs, selected: runs.length - 1 };
+  }
+
+  function typedTokens(text, words) {
+    const parts = text.split(/\s+/).filter(Boolean);
+    return { tokens: parts.filter((part) => words.includes(part)), unknown: [...new Set(parts.filter((part) => !words.includes(part)))] };
+  }
+
+  function typedNote(unknown) {
+    return unknown.length === 0 ? '' : `Not a word of this level: ${unknown.join(', ')}`;
+  }
+
+  function parseWhole(text, low, high) {
+    const trimmed = String(text).trim();
+    if (!/^\d{1,9}$/.test(trimmed)) {
+      return null;
+    }
+    const value = Number(trimmed);
+    return value >= low && value <= high ? value : null;
+  }
+
+  function parseCount(text) {
+    return parseWhole(text, 1, MAX_COUNT);
+  }
+
+  function parseSeed(text) {
+    return parseWhole(text, 0, Game.MAX_SEED);
+  }
+
+  function nextSeed(seed) {
+    return seed >= Game.MAX_SEED ? 0 : seed + 1;
+  }
+
+  function countText(count) {
+    return count === 0 ? 'empty trial' : plural(count, 'token');
+  }
+
+  function sendParts(number, maxTrials, count) {
+    return { action: `Send trial ${number} of ${maxTrials}`, count: countText(count) };
+  }
+
+  function trialParts(number, distance, count) {
+    return { name: `Trial ${number}`, score: distance === 0 ? '✓ success' : `distance ${distance}`, count: countText(count) };
+  }
+
+  function distancesText(distances) {
+    return `Distances: ${distances.length === 0 ? 'none' : distances.join(', ')}`;
+  }
+
+  function endParts(maxTrials, distances) {
+    if (distances.includes(0)) {
+      return [`Success in ${distances.length} of ${maxTrials} trials`];
+    }
+    return [`No success in ${distances.length} trials`, `best distance ${Math.min(...distances)}`];
+  }
+
+  function endText(maxTrials, distances) {
+    return endParts(maxTrials, distances).join(' · ');
+  }
+
+  function startParts(modeName, seed) {
+    return { action: `Start ${MODE_LABELS[modeName]}`, seed: `seed ${seed}` };
+  }
+
+  function nextText(seed) {
+    return `Next level · seed ${seed}`;
+  }
+
+  function imageGeometry(size, width) {
+    const canvas = Math.floor(Math.min(width, size * MAX_CELL));
+    const cell = canvas / size;
+    const text = cell >= TEXT_CELL;
+    const mark = Math.max(SMALLEST_MARK, cell - 2 * CELL_GAP);
+    const ring = text ? mark / 2 - RING_INSET : mark / 2 + RING_GAP;
+    const lines = text ? [] : range(1, Math.ceil(size / LINE_EVERY)).map((step) => step * LINE_EVERY);
+    return { size, canvas, cell, text, mark, ring, lines };
+  }
+
+  function cellCenter(geometry, { row, col }, extent = 0) {
+    const room = geometry.text ? 0 : extent / 2;
+    const place = (index) => Math.min(Math.max((index + 0.5) * geometry.cell, room), geometry.canvas - room);
+    return [place(col), place(row)];
+  }
+
+  function paintSquare(context, [x, y], side, style) {
+    context.fillStyle = style.fill;
+    context.fillRect(x - side / 2, y - side / 2, side, side);
+    if (style.border) {
+      context.strokeStyle = style.border;
+      context.lineWidth = BORDER;
+      context.strokeRect(x - side / 2 + BORDER / 2, y - side / 2 + BORDER / 2, side - BORDER, side - BORDER);
+    }
+    context.strokeStyle = IMAGE_COLORS.outline;
+    context.lineWidth = 1;
+    context.strokeRect(x - side / 2 + 0.5, y - side / 2 + 0.5, side - 1, side - 1);
+  }
+
+  function paintBackground(context, geometry) {
+    context.fillStyle = geometry.text ? IMAGE_COLORS.line : WHITE;
+    context.fillRect(0, 0, geometry.canvas, geometry.canvas);
+    context.strokeStyle = IMAGE_COLORS.line;
+    context.lineWidth = 1;
+    for (const line of geometry.lines) {
+      const at = Math.round(line * geometry.cell) + 0.5;
+      context.beginPath();
+      context.moveTo(at, 0);
+      context.lineTo(at, geometry.canvas);
+      context.moveTo(0, at);
+      context.lineTo(geometry.canvas, at);
+      context.stroke();
+    }
+    context.strokeStyle = IMAGE_COLORS.frame;
+    context.strokeRect(0.5, 0.5, geometry.canvas - 1, geometry.canvas - 1);
+  }
+
+  function paintEmptyCell(context, geometry, center) {
+    context.fillStyle = IMAGE_COLORS.empty;
+    context.fillRect(center[0] - geometry.mark / 2, center[1] - geometry.mark / 2, geometry.mark, geometry.mark);
+    context.fillStyle = IMAGE_COLORS.dot;
+    context.beginPath();
+    context.arc(center[0], center[1], 2, 0, 2 * Math.PI);
+    context.fill();
+  }
+
+  function paintCharacter(context, geometry, center, character, style) {
+    context.fillStyle = style.ink;
+    context.font = `700 ${Math.round(geometry.cell / 2)}px ${CELL_FONT}`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(character, center[0], center[1]);
+  }
+
+  function paintCells(context, geometry, image, numbers) {
+    image.forEach((line, row) => [...line].forEach((character, col) => {
+      const center = cellCenter(geometry, { row, col }, geometry.mark);
+      if (character === Game.EMPTY) {
+        if (geometry.text) {
+          paintEmptyCell(context, geometry, center);
+        }
+        return;
+      }
+      const style = cellStyle(numbers[character]);
+      paintSquare(context, center, geometry.mark, style);
+      if (geometry.text) {
+        paintCharacter(context, geometry, center, character, style);
+      }
+    }));
+  }
+
+  function paintRing(context, center, radius, width) {
+    for (const [color, extra] of [[WHITE, 2], [INK, 0]]) {
+      context.strokeStyle = color;
+      context.lineWidth = width + extra;
+      context.beginPath();
+      context.arc(center[0], center[1], radius, 0, 2 * Math.PI);
+      context.stroke();
+    }
+  }
+
+  function paintSelected(context, geometry, cell) {
+    const side = geometry.text ? geometry.cell - 2 * BORDER : geometry.mark + 2 * SELECTED_GAP;
+    const center = cellCenter(geometry, cell, side + SELECTED_HALO);
+    for (const [color, width] of [[WHITE, SELECTED_HALO], [INK, BORDER]]) {
+      context.strokeStyle = color;
+      context.lineWidth = width;
+      context.strokeRect(center[0] - side / 2, center[1] - side / 2, side, side);
+    }
+  }
+
+  function drawImage(canvas, image, target, width, selected = null) {
+    const geometry = imageGeometry(image.length, width);
+    const pixels = Math.round(geometry.canvas * (window.devicePixelRatio || 1));
+    Object.assign(canvas.style, { width: `${geometry.canvas}px`, height: `${geometry.canvas}px` });
+    Object.assign(canvas, { width: pixels, height: pixels });
+    const context = canvas.getContext('2d');
+    context.setTransform(pixels / geometry.canvas, 0, 0, pixels / geometry.canvas, 0, 0);
+    paintBackground(context, geometry);
+    paintCells(context, geometry, image, colorNumbers(target));
+    const ringWidth = geometry.text ? 3 : 2;
+    for (const cell of differentCells(image, target)) {
+      paintRing(context, cellCenter(geometry, cell, 2 * geometry.ring + ringWidth + 2), geometry.ring, ringWidth);
+    }
+    if (selected !== null) {
+      paintSelected(context, geometry, selected);
+    }
+  }
+
+  return {
+    MAX_COUNT, modeText, colorNumbers, cellStyle, coloredCells, differentCells, cellText, differenceParts, hasCellList, imageLabel,
+    runsOf, tokensOf, tokenCount, chipText, runsText, insertTokens, addToken, setCount, stepCount, canStep, removeRun, useTokens,
+    typedTokens, typedNote, parseCount, parseSeed, nextSeed, sendParts, trialParts, distancesText, endParts, endText, startParts, nextText,
+    imageGeometry, cellCenter, drawImage,
+  };
+})(GridGame);
+  </script>
+  <script id="ui-script">
+'use strict';
+
+(() => {
+  const DOUBLE_TAP_MILLISECONDS = 500;
+  const LISTED_CELLS = 100;
+  const NOTE_LENGTH = 4;
+  const FIRST_LEVEL = { mode: 'easy', seed: 0 };
+
+  const state = {
+    level: null, trials: [], composer: { runs: [], selected: -1 }, notes: {}, editingNotes: false, chosen: { ...FIRST_LEVEL },
+    ignoreSendUntil: 0, ignoreKeysUntil: 0, targetCell: null, trialCells: [], randomCells: GridRandom.seeded(Math.floor(Math.random() * 2 ** 32)),
+  };
+
+  function byId(id) {
+    return document.getElementById(id);
+  }
+
+  function element(tag, attributes = {}, children = []) {
+    const node = document.createElement(tag);
+    Object.entries(attributes).forEach(([name, value]) => node.setAttribute(name, value));
+    node.append(...children);
+    return node;
+  }
+
+  function button(attributes, children, onPress) {
+    const node = element('button', { type: 'button', ...attributes }, children);
+    node.addEventListener('click', onPress);
+    return node;
+  }
+
+  function pressIgnored(event, until) {
+    return event.detail > 0 && event.timeStamp < until;
+  }
+
+  function isOver() {
+    const distances = state.trials.map((trial) => trial.distance);
+    return distances.includes(0) || distances.length >= state.level.maxTrials;
+  }
+
+  function imageWidth(canvas) {
+    return canvas.parentElement.clientWidth;
+  }
+
+  function drawTarget() {
+    const canvas = byId('target-image');
+    GridView.drawImage(canvas, state.level.target, state.level.target, imageWidth(canvas), state.targetCell);
+  }
+
+  function drawTrial(index) {
+    const canvas = byId(`trial-image-${index}`);
+    if (canvas !== null && canvas.closest('details:not([open])') === null) {
+      GridView.drawImage(canvas, state.trials[index].image, state.level.target, imageWidth(canvas), state.trialCells[index]);
+    }
+  }
+
+  function drawImages() {
+    drawTarget();
+    state.trials.forEach((_, index) => drawTrial(index));
+  }
+
+  function cellButton(children, pressed, onPress) {
+    return element('li', {}, [button({ class: 'cell-button', 'aria-pressed': String(pressed) }, children, onPress)]);
+  }
+
+  function sameCell(first, second) {
+    return first !== null && first.row === second.row && first.col === second.col;
+  }
+
+  function selectCell(current, cell) {
+    return sameCell(current, cell) ? null : { row: cell.row, col: cell.col };
+  }
+
+  function markSelected(list, cells, selected) {
+    list.querySelectorAll('.cell-button').forEach((node, index) => node.setAttribute('aria-pressed', String(sameCell(selected, cells[index]))));
+  }
+
+  function renderTargetList() {
+    const list = byId('target-cells');
+    const shown = GridView.hasCellList(state.level.size);
+    const cells = shown ? GridView.coloredCells(state.level.target) : [];
+    byId('target-cells-box').hidden = !shown;
+    list.replaceChildren(...cells.map((cell) => cellButton([GridView.cellText(cell)], false, () => {
+      state.targetCell = selectCell(state.targetCell, cell);
+      markSelected(list, cells, state.targetCell);
+      drawTarget();
+    })));
+  }
+
+  function renderTarget() {
+    byId('start-text').hidden = !GridGame.hasStartText(state.level);
+    byId('target-image').setAttribute('aria-label', GridView.imageLabel('Target image', state.level.target));
+    renderTargetList();
+    drawTarget();
+  }
+
+  function noteKey(word, note) {
+    const input = element('input', { class: 'note-input', type: 'text', maxlength: String(NOTE_LENGTH), autocomplete: 'off', spellcheck: 'false', 'aria-label': `Note of ${word}` });
+    input.value = note;
+    input.addEventListener('input', () => {
+      state.notes[word] = input.value;
+    });
+    return element('label', { class: 'key note-key', 'data-word': word }, [element('span', { class: 'key-word' }, [word]), input]);
+  }
+
+  function keyNode(word, numbers) {
+    const note = state.notes[word] || '';
+    if (state.editingNotes) {
+      return noteKey(word, note);
+    }
+    const children = [element('span', { class: 'key-word' }, [word]), element('span', { class: 'key-note' }, [note])];
+    const key = button({ class: 'key', 'data-word': word }, children, (event) => {
+      if (!pressIgnored(event, state.ignoreKeysUntil)) {
+        updateComposer(GridView.addToken(state.composer, word));
+      }
+    });
+    if (Object.hasOwn(numbers, word)) {
+      const style = GridView.cellStyle(numbers[word]);
+      Object.assign(key.style, { background: style.fill, color: style.ink, borderColor: style.border || 'var(--ink)' });
+    }
+    return key;
+  }
+
+  function renderKeys() {
+    const numbers = state.level.mode === 'easy' ? GridView.colorNumbers(state.level.target) : {};
+    byId('keys').replaceChildren(...GridGame.wordGroups(state.level).map(({ label, words }) => element('div', { class: 'key-group' }, [
+      element('p', { class: 'group-label' }, [label]),
+      element('div', { class: 'key-grid' }, words.map((word) => keyNode(word, numbers))),
+    ])));
+    const notesButton = byId('edit-notes');
+    notesButton.textContent = state.editingNotes ? 'Done' : 'Edit notes';
+    notesButton.setAttribute('aria-pressed', String(state.editingNotes));
+  }
+
+  function renderChips() {
+    const { runs, selected } = state.composer;
+    const chips = byId('chips');
+    const focused = chips.contains(document.activeElement);
+    byId('no-tokens').hidden = runs.length > 0;
+    chips.replaceChildren(...runs.map((run, index) => element('li', {}, [
+      button({ class: 'chip', 'aria-pressed': String(index === selected) }, [GridView.chipText(run)], () => updateComposer({ runs, selected: index })),
+    ])));
+    if (focused && selected >= 0) {
+      chips.children[selected].firstChild.focus();
+    }
+    renderChipTools();
+  }
+
+  function renderChipTools() {
+    const { runs, selected } = state.composer;
+    byId('chip-tools').hidden = runs.length === 0;
+    if (runs.length === 0) {
+      return;
+    }
+    const count = byId('count');
+    if (document.activeElement !== count || GridView.parseCount(count.value) !== runs[selected].count) {
+      count.value = String(runs[selected].count);
+    }
+    byId('count-less').disabled = !GridView.canStep(state.composer, -1);
+    byId('count-more').disabled = !GridView.canStep(state.composer, 1);
+  }
+
+  function renderSend() {
+    const parts = GridView.sendParts(state.trials.length + 1, state.level.maxTrials, GridView.tokenCount(state.composer.runs));
+    byId('send-action').textContent = parts.action;
+    byId('send-count').textContent = parts.count;
+  }
+
+  function renderEnd() {
+    const parts = GridView.endParts(state.level.maxTrials, state.trials.map((trial) => trial.distance)).map((part) => element('span', { class: 'nowrap' }, [part]));
+    byId('end-text').replaceChildren(...parts.flatMap((part, index) => (index === 0 ? [part] : [' · ', part])));
+    byId('next-level').textContent = GridView.nextText(GridView.nextSeed(state.level.seed));
+  }
+
+  function renderComposer() {
+    const over = isOver();
+    byId('compose').hidden = over;
+    byId('end-panel').hidden = !over;
+    if (over) {
+      renderEnd();
+    } else {
+      renderChips();
+      renderSend();
+    }
+  }
+
+  function updateComposer(composer) {
+    state.composer = composer;
+    renderComposer();
+  }
+
+  function differenceList(index) {
+    const cells = GridView.differentCells(state.trials[index].image, state.level.target);
+    const listed = cells.slice(0, LISTED_CELLS);
+    const list = element('ol', { class: 'cell-list' });
+    list.append(...listed.map((cell) => {
+      const parts = GridView.differenceParts(cell);
+      return cellButton([element('span', { class: 'place' }, [parts.place]), ' · ', element('span', { class: 'values' }, [parts.values])], sameCell(state.trialCells[index], cell), () => {
+        state.trialCells[index] = selectCell(state.trialCells[index], cell);
+        markSelected(list, listed, state.trialCells[index]);
+        drawTrial(index);
+      });
+    }));
+    const more = cells.length > LISTED_CELLS ? [element('p', { class: 'note' }, [`The list gives the first ${LISTED_CELLS} of ${cells.length} different cells.`])] : [];
+    return [element('p', { class: 'group-label' }, ['Different cells']), list, ...more];
+  }
+
+  function trialBody(index) {
+    const trial = state.trials[index];
+    const image = trial.distance === 0 ? [] : [
+      element('div', { class: 'image-box' }, [element('canvas', { id: `trial-image-${index}`, class: 'image', role: 'img', 'aria-label': GridView.imageLabel(`Image of trial ${index + 1}`, trial.image) })]),
+      ...differenceList(index),
+    ];
+    const use = button({ class: 'use' }, ['Use these tokens'], () => {
+      updateComposer(GridView.useTokens(trial.tokens));
+      byId('send').focus();
+    });
+    return element('div', { class: 'trial-body' }, [...image, element('p', { class: 'trial-tokens' }, [GridView.runsText(trial.runs)]), use]);
+  }
+
+  function trialRow(index, open) {
+    const trial = state.trials[index];
+    const parts = GridView.trialParts(index + 1, trial.distance, trial.tokens.length);
+    const summary = element('summary', {}, [
+      element('span', { class: 'nowrap' }, [element('span', { class: 'trial-name' }, [parts.name]), ' · ', element('span', { class: 'trial-score' }, [parts.score])]),
+      ' ',
+      element('span', { class: 'nowrap' }, ['· ', element('span', { class: 'trial-count' }, [parts.count])]),
+    ]);
+    const details = element('details', { class: 'trial', 'data-trial': String(index + 1) }, [summary, trialBody(index)]);
+    details.open = open;
+    details.addEventListener('toggle', () => drawTrial(index));
+    return element('li', {}, [details]);
+  }
+
+  function renderTrials(openRows) {
+    byId('distances').textContent = GridView.distancesText(state.trials.map((trial) => trial.distance));
+    byId('trials').replaceChildren(...state.trials.map((_, index) => index).reverse().map((index) => trialRow(index, openRows.has(index))));
+    state.trials.forEach((_, index) => drawTrial(index));
+  }
+
+  function renderLevelBar() {
+    byId('mode').value = state.chosen.mode;
+    const seed = byId('seed');
+    if (GridView.parseSeed(seed.value) !== state.chosen.seed) {
+      seed.value = String(state.chosen.seed);
+    }
+    byId('seed-less').disabled = state.chosen.seed <= 0;
+    byId('seed-more').disabled = state.chosen.seed >= GridGame.MAX_SEED;
+    byId('start-level').disabled = state.trials.length === 0;
+    const parts = GridView.startParts(state.chosen.mode, state.chosen.seed);
+    byId('start-action').textContent = parts.action;
+    byId('start-seed').textContent = parts.seed;
+  }
+
+  function startLevel(event = null) {
+    Object.assign(state, {
+      level: GridGame.generateLevel(state.chosen.mode, state.chosen.seed), trials: [], composer: { runs: [], selected: -1 },
+      notes: {}, editingNotes: false, targetCell: null, trialCells: [],
+    });
+    if (event !== null) {
+      state.ignoreKeysUntil = event.timeStamp + DOUBLE_TAP_MILLISECONDS;
+    }
+    byId('typed-note').textContent = '';
+    renderLevelBar();
+    renderTarget();
+    renderKeys();
+    renderComposer();
+    renderTrials(new Set());
+  }
+
+  function choose(change) {
+    state.chosen = { ...state.chosen, ...change };
+    if (state.trials.length === 0) {
+      startLevel();
+    } else {
+      renderLevelBar();
+    }
+  }
+
+  function send(event) {
+    if (pressIgnored(event, state.ignoreSendUntil) || isOver()) {
+      return;
+    }
+    const tokens = GridView.tokensOf(state.composer.runs);
+    const image = GridGame.runTokens(state.level, tokens, state.randomCells);
+    state.trials.push({ tokens, runs: GridView.runsOf(tokens), image, distance: GridGame.distance(image, state.level.target) });
+    state.trialCells.push(null);
+    state.ignoreSendUntil = event.timeStamp + DOUBLE_TAP_MILLISECONDS;
+    renderLevelBar();
+    renderComposer();
+    renderTrials(new Set([state.trials.length - 1]));
+    if (isOver()) {
+      byId('next-level').focus({ preventScroll: true });
+    }
+  }
+
+  function addTyped() {
+    const field = byId('typed');
+    const typed = GridView.typedTokens(field.value, state.level.words);
+    updateComposer(GridView.insertTokens(state.composer, typed.tokens));
+    byId('typed-note').textContent = GridView.typedNote(typed.unknown);
+    field.value = '';
+  }
+
+  function wireLevelBar() {
+    const mode = byId('mode');
+    mode.replaceChildren(...GridGame.MODE_NAMES.map((name) => element('option', { value: name }, [GridView.modeText(name)])));
+    mode.addEventListener('change', () => choose({ mode: mode.value }));
+    const seed = byId('seed');
+    seed.addEventListener('input', () => {
+      const value = GridView.parseSeed(seed.value);
+      if (value !== null && value !== state.chosen.seed) {
+        choose({ seed: value });
+      }
+    });
+    seed.addEventListener('change', () => renderLevelBar());
+    byId('seed-less').addEventListener('click', () => choose({ seed: state.chosen.seed - 1 }));
+    byId('seed-more').addEventListener('click', () => choose({ seed: state.chosen.seed + 1 }));
+    byId('start-level').addEventListener('click', (event) => {
+      if (!pressIgnored(event, state.ignoreSendUntil)) {
+        startLevel(event);
+      }
+    });
+  }
+
+  function wireChipTools() {
+    byId('count-less').addEventListener('click', () => updateComposer(GridView.stepCount(state.composer, -1)));
+    byId('count-more').addEventListener('click', () => updateComposer(GridView.stepCount(state.composer, 1)));
+    byId('remove-chip').addEventListener('click', () => {
+      updateComposer(GridView.removeRun(state.composer));
+      if (state.composer.runs.length === 0) {
+        byId('send').focus({ preventScroll: true });
+      }
+    });
+    const count = byId('count');
+    count.addEventListener('input', () => {
+      const value = GridView.parseCount(count.value);
+      if (value !== null) {
+        updateComposer(GridView.setCount(state.composer, value));
+      }
+    });
+    count.addEventListener('change', () => renderChipTools());
+  }
+
+  function wireComposer() {
+    byId('edit-notes').addEventListener('click', () => {
+      state.editingNotes = !state.editingNotes;
+      renderKeys();
+    });
+    byId('add-typed').addEventListener('click', addTyped);
+    byId('typed').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        addTyped();
+      }
+    });
+    byId('send').addEventListener('click', send);
+  }
+
+  function wireEnd() {
+    byId('next-level').addEventListener('click', (event) => {
+      if (pressIgnored(event, state.ignoreSendUntil)) {
+        return;
+      }
+      state.chosen = { mode: state.level.mode, seed: GridView.nextSeed(state.level.seed) };
+      startLevel(event);
+      document.querySelector('.key').focus({ preventScroll: true });
+    });
+  }
+
+  wireLevelBar();
+  wireChipTools();
+  wireComposer();
+  wireEnd();
+  let boardWidth = null;
+  new ResizeObserver(([entry]) => {
+    if (entry.contentRect.width !== boardWidth) {
+      boardWidth = entry.contentRect.width;
+      drawImages();
+    }
+  }).observe(byId('board'));
+  startLevel();
+})();
+  </script>
+</body>
+</html>
