@@ -233,6 +233,7 @@ summary:focus-visible {
 }
 
 .image-box {
+  position: relative;
   width: 100%;
 }
 
@@ -242,12 +243,53 @@ summary:focus-visible {
   margin-inline: auto;
 }
 
+.cell-spot {
+  position: absolute;
+  scroll-margin: 24px;
+}
+
 .cell-list {
   display: grid;
   gap: 8px;
   margin: 8px 0 0;
   padding: 0;
   list-style: none;
+}
+
+.target-card {
+  display: flex;
+  flex-direction: column;
+  max-height: 100vh;
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+
+.target-cells-box {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 152px;
+}
+
+.image-column {
+  display: flex;
+  flex-direction: column;
+  max-height: max(100vh, 100cqw + 202px);
+  max-height: max(100dvh, 100cqw + 202px);
+}
+
+.image-column .group-label {
+  margin: 12px 0 0;
+}
+
+.image-column .cell-list {
+  margin-top: 12px;
+}
+
+.target-cells-box .cell-list,
+.image-column .cell-list {
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .cell-button {
@@ -415,6 +457,7 @@ summary:focus-visible {
 
 .trial-body {
   padding: 0 16px 16px;
+  container-type: inline-size;
 }
 
 .trial-body > * + * {
@@ -468,33 +511,11 @@ summary:focus-visible {
   .target-card {
     position: sticky;
     top: 16px;
-    display: flex;
-    flex-direction: column;
     max-height: calc(100vh - 32px);
-    overflow-y: auto;
-  }
-
-  .target-cells-box {
-    display: flex;
-    flex: 1 1 auto;
-    flex-direction: column;
-    min-height: 152px;
-  }
-
-  .target-cells-box .cell-list {
-    min-height: 0;
-    overflow-y: auto;
   }
 
   .typed {
     display: block;
-  }
-}
-
-@media (min-width: 900px) and (max-height: 599px) {
-  .target-card {
-    position: static;
-    max-height: none;
   }
 }
   </style>
@@ -529,7 +550,7 @@ summary:focus-visible {
       <p id="start-text" class="note" hidden>The grid already has colors on some cells at the start.</p>
       <div class="image-box"><canvas id="target-image" class="image" role="img" aria-label="Target image"></canvas></div>
       <div id="target-cells-box" class="target-cells-box" hidden>
-        <p class="group-label">Colored cells</p>
+        <p id="target-cells-label" class="group-label">Colored cells</p>
         <ol id="target-cells" class="cell-list"></ol>
       </div>
     </section>
@@ -1020,6 +1041,9 @@ const GridView = ((Game) => {
   const CELL_GAP = 2;
   const RING_INSET = 2;
   const RING_GAP = 3;
+  const TEXT_RING_LINE = 3;
+  const SMALL_RING_LINE = 2;
+  const RING_HALO = 2;
   const SELECTED_GAP = 5;
   const SELECTED_HALO = 7;
   const LINE_EVERY = 10;
@@ -1084,6 +1108,10 @@ const GridView = ((Game) => {
 
   function differenceParts(cell) {
     return { place: placeText(cell), values: `trial ${cell.trial} · target ${cell.target}` };
+  }
+
+  function listLabel(name, count) {
+    return `${name} · ${count}`;
   }
 
   function hasCellList(size) {
@@ -1244,17 +1272,18 @@ const GridView = ((Game) => {
 
   function imageGeometry(size, width) {
     const canvas = Math.floor(Math.min(width, size * MAX_CELL));
-    const cell = canvas / size;
-    const text = cell >= TEXT_CELL;
+    const text = canvas / size >= TEXT_CELL;
+    const ringLine = text ? TEXT_RING_LINE : SMALL_RING_LINE;
+    const margin = text ? 0 : SMALLEST_MARK / 2 + RING_GAP + (ringLine + RING_HALO) / 2;
+    const cell = (canvas - 2 * margin) / size;
     const mark = Math.max(SMALLEST_MARK, cell - 2 * CELL_GAP);
     const ring = text ? mark / 2 - RING_INSET : mark / 2 + RING_GAP;
     const lines = text ? [] : range(1, Math.ceil(size / LINE_EVERY)).map((step) => step * LINE_EVERY);
-    return { size, canvas, cell, text, mark, ring, lines };
+    return { size, canvas, margin, cell, text, mark, ring, ringLine, lines };
   }
 
-  function cellCenter(geometry, { row, col }, extent = 0) {
-    const room = geometry.text ? 0 : extent / 2;
-    const place = (index) => Math.min(Math.max((index + 0.5) * geometry.cell, room), geometry.canvas - room);
+  function cellCenter(geometry, { row, col }) {
+    const place = (index) => geometry.margin + (index + 0.5) * geometry.cell;
     return [place(col), place(row)];
   }
 
@@ -1271,22 +1300,22 @@ const GridView = ((Game) => {
     context.strokeRect(x - side / 2 + 0.5, y - side / 2 + 0.5, side - 1, side - 1);
   }
 
-  function paintBackground(context, geometry) {
-    context.fillStyle = geometry.text ? IMAGE_COLORS.line : WHITE;
-    context.fillRect(0, 0, geometry.canvas, geometry.canvas);
+  function paintBackground(context, { canvas, margin, cell, text, lines }) {
+    context.fillStyle = text ? IMAGE_COLORS.line : WHITE;
+    context.fillRect(0, 0, canvas, canvas);
     context.strokeStyle = IMAGE_COLORS.line;
     context.lineWidth = 1;
-    for (const line of geometry.lines) {
-      const at = Math.round(line * geometry.cell) + 0.5;
+    for (const line of lines) {
+      const at = Math.round(margin + line * cell) + 0.5;
       context.beginPath();
-      context.moveTo(at, 0);
-      context.lineTo(at, geometry.canvas);
-      context.moveTo(0, at);
-      context.lineTo(geometry.canvas, at);
+      context.moveTo(at, margin);
+      context.lineTo(at, canvas - margin);
+      context.moveTo(margin, at);
+      context.lineTo(canvas - margin, at);
       context.stroke();
     }
     context.strokeStyle = IMAGE_COLORS.frame;
-    context.strokeRect(0.5, 0.5, geometry.canvas - 1, geometry.canvas - 1);
+    context.strokeRect(margin + 0.5, margin + 0.5, canvas - 2 * margin - 1, canvas - 2 * margin - 1);
   }
 
   function paintEmptyCell(context, geometry, center) {
@@ -1308,7 +1337,7 @@ const GridView = ((Game) => {
 
   function paintCells(context, geometry, image, numbers) {
     image.forEach((line, row) => [...line].forEach((character, col) => {
-      const center = cellCenter(geometry, { row, col }, geometry.mark);
+      const center = cellCenter(geometry, { row, col });
       if (character === Game.EMPTY) {
         if (geometry.text) {
           paintEmptyCell(context, geometry, center);
@@ -1323,19 +1352,22 @@ const GridView = ((Game) => {
     }));
   }
 
-  function paintRing(context, center, radius, width) {
-    for (const [color, extra] of [[WHITE, 2], [INK, 0]]) {
+  function paintRings(context, geometry, cells) {
+    const centers = cells.map((cell) => cellCenter(geometry, cell));
+    for (const [color, extra] of [[WHITE, RING_HALO], [INK, 0]]) {
       context.strokeStyle = color;
-      context.lineWidth = width + extra;
-      context.beginPath();
-      context.arc(center[0], center[1], radius, 0, 2 * Math.PI);
-      context.stroke();
+      context.lineWidth = geometry.ringLine + extra;
+      for (const [x, y] of centers) {
+        context.beginPath();
+        context.arc(x, y, geometry.ring, 0, 2 * Math.PI);
+        context.stroke();
+      }
     }
   }
 
   function paintSelected(context, geometry, cell) {
     const side = geometry.text ? geometry.cell - 2 * BORDER : geometry.mark + 2 * SELECTED_GAP;
-    const center = cellCenter(geometry, cell, side + SELECTED_HALO);
+    const center = cellCenter(geometry, cell);
     for (const [color, width] of [[WHITE, SELECTED_HALO], [INK, BORDER]]) {
       context.strokeStyle = color;
       context.lineWidth = width;
@@ -1352,17 +1384,14 @@ const GridView = ((Game) => {
     context.setTransform(pixels / geometry.canvas, 0, 0, pixels / geometry.canvas, 0, 0);
     paintBackground(context, geometry);
     paintCells(context, geometry, image, colorNumbers(target));
-    const ringWidth = geometry.text ? 3 : 2;
-    for (const cell of differentCells(image, target)) {
-      paintRing(context, cellCenter(geometry, cell, 2 * geometry.ring + ringWidth + 2), geometry.ring, ringWidth);
-    }
+    paintRings(context, geometry, differentCells(image, target));
     if (selected !== null) {
       paintSelected(context, geometry, selected);
     }
   }
 
   return {
-    MAX_COUNT, modeText, colorNumbers, cellStyle, coloredCells, differentCells, cellText, differenceParts, hasCellList, imageLabel,
+    MAX_COUNT, modeText, colorNumbers, cellStyle, coloredCells, differentCells, cellText, differenceParts, listLabel, hasCellList, imageLabel,
     runsOf, tokensOf, tokenCount, chipText, runsText, insertTokens, addToken, setCount, stepCount, canStep, removeRun, useTokens,
     typedTokens, typedNote, parseCount, parseSeed, nextSeed, sendParts, trialParts, distancesText, endParts, endText, startParts, nextText,
     imageGeometry, cellCenter, drawImage,
@@ -1374,7 +1403,6 @@ const GridView = ((Game) => {
 
 (() => {
   const DOUBLE_TAP_MILLISECONDS = 500;
-  const LISTED_CELLS = 100;
   const NOTE_LENGTH = 4;
   const FIRST_LEVEL = { mode: 'easy', seed: 0 };
 
@@ -1430,6 +1458,19 @@ const GridView = ((Game) => {
     state.trials.forEach((_, index) => drawTrial(index));
   }
 
+  function showSelected(canvas, cell) {
+    if (cell === null) {
+      return;
+    }
+    const geometry = GridView.imageGeometry(state.level.size, imageWidth(canvas));
+    const [x, y] = GridView.cellCenter(geometry, cell);
+    const spot = element('span', { class: 'cell-spot' });
+    Object.assign(spot.style, { left: `${canvas.offsetLeft + x - geometry.cell / 2}px`, top: `${canvas.offsetTop + y - geometry.cell / 2}px`, width: `${geometry.cell}px`, height: `${geometry.cell}px` });
+    canvas.parentElement.append(spot);
+    spot.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    spot.remove();
+  }
+
   function cellButton(children, pressed, onPress) {
     return element('li', {}, [button({ class: 'cell-button', 'aria-pressed': String(pressed) }, children, onPress)]);
   }
@@ -1451,10 +1492,12 @@ const GridView = ((Game) => {
     const shown = GridView.hasCellList(state.level.size);
     const cells = shown ? GridView.coloredCells(state.level.target) : [];
     byId('target-cells-box').hidden = !shown;
+    byId('target-cells-label').textContent = GridView.listLabel('Colored cells', cells.length);
     list.replaceChildren(...cells.map((cell) => cellButton([GridView.cellText(cell)], false, () => {
       state.targetCell = selectCell(state.targetCell, cell);
       markSelected(list, cells, state.targetCell);
       drawTarget();
+      showSelected(byId('target-image'), state.targetCell);
     })));
   }
 
@@ -1562,26 +1605,25 @@ const GridView = ((Game) => {
 
   function differenceList(index) {
     const cells = GridView.differentCells(state.trials[index].image, state.level.target);
-    const listed = cells.slice(0, LISTED_CELLS);
     const list = element('ol', { class: 'cell-list' });
-    list.append(...listed.map((cell) => {
+    list.append(...cells.map((cell) => {
       const parts = GridView.differenceParts(cell);
       return cellButton([element('span', { class: 'place' }, [parts.place]), ' · ', element('span', { class: 'values' }, [parts.values])], sameCell(state.trialCells[index], cell), () => {
         state.trialCells[index] = selectCell(state.trialCells[index], cell);
-        markSelected(list, listed, state.trialCells[index]);
+        markSelected(list, cells, state.trialCells[index]);
         drawTrial(index);
+        showSelected(byId(`trial-image-${index}`), state.trialCells[index]);
       });
     }));
-    const more = cells.length > LISTED_CELLS ? [element('p', { class: 'note' }, [`The list gives the first ${LISTED_CELLS} of ${cells.length} different cells.`])] : [];
-    return [element('p', { class: 'group-label' }, ['Different cells']), list, ...more];
+    return [element('p', { class: 'group-label' }, [GridView.listLabel('Different cells', cells.length)]), list];
   }
 
   function trialBody(index) {
     const trial = state.trials[index];
-    const image = trial.distance === 0 ? [] : [
+    const image = trial.distance === 0 ? [] : [element('div', { class: 'image-column' }, [
       element('div', { class: 'image-box' }, [element('canvas', { id: `trial-image-${index}`, class: 'image', role: 'img', 'aria-label': GridView.imageLabel(`Image of trial ${index + 1}`, trial.image) })]),
       ...differenceList(index),
-    ];
+    ])];
     const use = button({ class: 'use' }, ['Use these tokens'], () => {
       updateComposer(GridView.useTokens(trial.tokens));
       byId('send').focus();
