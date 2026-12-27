@@ -181,6 +181,7 @@ button:disabled {
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,
+textarea:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
@@ -228,7 +229,10 @@ summary:focus-visible {
 }
 
 .card > * + *,
-#compose > * + * {
+#compose > * + *,
+#compose .key-side > * + *,
+#compose .chip-side > * + *,
+#compose .chips-box > * + * {
   margin-top: 12px;
 }
 
@@ -417,6 +421,25 @@ summary:focus-visible {
   margin-top: 12px;
 }
 
+.notepad-box {
+  display: flex;
+  flex-direction: column;
+}
+
+.notepad {
+  width: 100%;
+  height: calc(3 * 1.4em + 20px);
+  padding: 8px;
+  border: var(--outline);
+  border-radius: 12px;
+  color: var(--ink);
+  background: var(--card);
+  font-family: var(--mono);
+  font-size: 16px;
+  line-height: 1.4;
+  resize: none;
+}
+
 .trials-box {
   display: flex;
   flex-direction: column;
@@ -518,6 +541,277 @@ summary:focus-visible {
     display: block;
   }
 }
+
+@media (min-width: 1240px) and (min-height: 600px) {
+  :root {
+    --page-height: max(100vh, 720px);
+    font-size: 16px;
+  }
+
+  @supports (height: 100dvh) {
+    :root {
+      --page-height: max(100dvh, 720px);
+    }
+  }
+
+  body {
+    height: var(--page-height);
+  }
+
+  h1 {
+    font-size: 22px;
+  }
+
+  h2,
+  .end-text {
+    font-size: 18px;
+  }
+
+  .hint,
+  .note,
+  .group-label,
+  .cell-button,
+  .trial-tokens,
+  .send-count,
+  .key-note,
+  .note-input {
+    font-size: 14px;
+  }
+
+  .top,
+  .board {
+    max-width: 1920px;
+    padding-inline: 16px;
+  }
+
+  .top {
+    justify-content: center;
+    gap: 8px;
+    height: 88px;
+    padding-block: 0;
+  }
+
+  .title {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  .level-bar {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .field {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .mode-field,
+  .seed-hint {
+    flex: 0 1 auto;
+  }
+
+  .start-level {
+    flex-shrink: 0;
+  }
+
+  .select-box {
+    min-width: 296px;
+  }
+
+  select,
+  input,
+  button {
+    min-height: 40px;
+  }
+
+  button {
+    min-width: 40px;
+    padding: 6px 12px;
+  }
+
+  .number {
+    width: 64px;
+    padding: 0 8px;
+  }
+
+  .board {
+    grid-template-columns: min(50% - 302px, 588px) minmax(0, 1fr) min(50% - 302px, 588px);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 12px;
+    height: calc(var(--page-height) - 88px);
+    padding-bottom: 12px;
+  }
+
+  .play {
+    display: contents;
+  }
+
+  .card {
+    padding: 12px;
+  }
+
+  .card > * + *,
+  #compose .key-side > * + *,
+  #compose .chip-side > * + * {
+    margin-top: 8px;
+  }
+
+  #compose > * + *,
+  #compose .chips-box > * + * {
+    margin-top: 0;
+  }
+
+  .target-card {
+    position: static;
+    max-height: none;
+    scrollbar-gutter: stable;
+  }
+
+  .image-box {
+    width: min(100%, var(--page-height) / 2 - 70px);
+    margin-inline: auto;
+  }
+
+  .target-cells-box {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  .cell-list {
+    gap: 4px;
+    margin-top: 0;
+  }
+
+  .target-cells-box .cell-list {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    align-content: start;
+  }
+
+  .cell-button {
+    min-height: 32px;
+    padding: 4px 8px;
+  }
+
+  .composer {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  #compose {
+    display: grid;
+    grid-template-columns: minmax(284px, 1fr) minmax(256px, 1fr);
+    gap: 12px;
+  }
+
+  .key-group + .key-group {
+    margin-top: 8px;
+  }
+
+  .key-grid {
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    gap: 6px;
+  }
+
+  .key {
+    min-height: 44px;
+    padding: 2px;
+    line-height: 1.2;
+  }
+
+  .key-word {
+    font-size: 16px;
+  }
+
+  .note-key {
+    gap: 2px;
+  }
+
+  .note-input {
+    min-height: 32px;
+    padding: 0 2px;
+  }
+
+  .chip-side {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .chips-box {
+    flex: 1 1 140px;
+    min-height: 140px;
+    padding: 6px;
+    overflow-y: auto;
+  }
+
+  .chips,
+  .chip-tools,
+  .typed-row {
+    gap: 6px;
+  }
+
+  .chip {
+    padding-inline: 10px;
+  }
+
+  .chip-tools button {
+    padding-inline: 8px;
+  }
+
+  .send {
+    min-height: 48px;
+    padding: 2px 12px;
+    line-height: 1.2;
+  }
+
+  .notepad-box {
+    flex: 1 1 0;
+  }
+
+  .notepad {
+    flex: 1 1 0;
+    min-height: 110px;
+  }
+
+  .trials-box,
+  .trials {
+    gap: 8px;
+  }
+
+  .trials-box {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .trial summary {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+
+  .trial-body {
+    padding: 0 12px 12px;
+  }
+
+  .trial-body > * + * {
+    margin-top: 8px;
+  }
+
+  .image-column {
+    max-height: calc(var(--page-height) - 210px);
+  }
+
+  .image-column .group-label,
+  .image-column .cell-list {
+    margin-top: 8px;
+  }
+}
   </style>
 </head>
 <body>
@@ -559,33 +853,43 @@ summary:focus-visible {
       <section class="card composer" aria-labelledby="composer-title">
         <h2 id="composer-title">Your tokens</h2>
         <div id="compose">
-          <div id="keys" class="keys"></div>
-          <p><button id="edit-notes" type="button" aria-pressed="false">Edit notes</button></p>
-          <p id="no-tokens" class="note">No tokens yet. A tap on a word adds a token.</p>
-          <ol id="chips" class="chips" aria-label="Tokens of the next trial"></ol>
-          <div id="chip-tools" class="chip-tools" hidden>
-            <button id="count-less" type="button" aria-label="One token less">−</button>
-            <input id="count" class="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" spellcheck="false" aria-label="Token count of the selected chip">
-            <button id="count-more" type="button" aria-label="One token more">+</button>
-            <button id="remove-chip" type="button">Remove</button>
+          <div class="key-side">
+            <div id="keys" class="keys"></div>
+            <p><button id="edit-notes" type="button" aria-pressed="false">Edit key notes</button></p>
           </div>
-          <div class="typed">
-            <label for="typed" class="group-label">Type or paste words</label>
-            <div class="typed-row">
-              <input id="typed" type="text" autocomplete="off" spellcheck="false" aria-describedby="typed-note">
-              <button id="add-typed" type="button">Add</button>
+          <div class="chip-side">
+            <div class="chips-box">
+              <p id="no-tokens" class="note">No tokens yet. A tap on a word adds a token.</p>
+              <ol id="chips" class="chips" aria-label="Tokens of the next trial"></ol>
             </div>
-            <p id="typed-note" class="note" aria-live="polite"></p>
+            <div id="chip-tools" class="chip-tools" hidden>
+              <button id="count-less" type="button" aria-label="One token less">−</button>
+              <input id="count" class="number" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" spellcheck="false" aria-label="Token count of the selected chip">
+              <button id="count-more" type="button" aria-label="One token more">+</button>
+              <button id="remove-chip" type="button">Remove</button>
+            </div>
+            <div class="typed">
+              <label for="typed" class="group-label">Type or paste words</label>
+              <div class="typed-row">
+                <input id="typed" type="text" autocomplete="off" spellcheck="false" aria-describedby="typed-note">
+                <button id="add-typed" type="button">Add</button>
+              </div>
+              <p id="typed-note" class="note" aria-live="polite"></p>
+            </div>
+            <button id="send" type="button" class="primary send"><span id="send-action">Send trial 1 of 5</span><span id="send-count" class="send-count">empty trial</span></button>
           </div>
-          <button id="send" type="button" class="primary send"><span id="send-action">Send trial 1 of 5</span><span id="send-count" class="send-count">empty trial</span></button>
         </div>
         <div id="end-panel" class="end-panel" hidden>
           <p id="end-text" class="end-text" role="status"></p>
           <button id="next-level" type="button" class="primary">Next level · seed 1</button>
         </div>
+        <div class="notepad-box">
+          <label for="notepad" class="group-label">Notepad</label>
+          <textarea id="notepad" class="notepad" maxlength="4000" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Your notes on the colors and the actions"></textarea>
+        </div>
       </section>
 
-      <section class="trials-box" aria-label="Trials">
+      <section id="trials-box" class="trials-box" aria-label="Trials">
         <p id="distances" class="distances" role="status">Distances: none</p>
         <ol id="trials" class="trials"></ol>
       </section>
@@ -1410,6 +1714,12 @@ const GridView = ((Game) => {
     level: null, trials: [], composer: { runs: [], selected: -1 }, notes: {}, editingNotes: false, chosen: { ...FIRST_LEVEL },
     ignoreSendUntil: 0, ignoreKeysUntil: 0, targetCell: null, trialCells: [], randomCells: GridRandom.seeded(Math.floor(Math.random() * 2 ** 32)),
   };
+  const imageDrawers = new WeakMap();
+  const imageBoxes = new ResizeObserver((entries) => entries.forEach(({ target }) => {
+    if (staleImage(target)) {
+      imageDrawers.get(target)();
+    }
+  }));
 
   function byId(id) {
     return document.getElementById(id);
@@ -1438,7 +1748,7 @@ const GridView = ((Game) => {
   }
 
   function imageWidth(canvas) {
-    return canvas.parentElement.clientWidth;
+    return canvas.parentElement.getBoundingClientRect().width;
   }
 
   function drawTarget() {
@@ -1453,9 +1763,15 @@ const GridView = ((Game) => {
     }
   }
 
-  function drawImages() {
-    drawTarget();
-    state.trials.forEach((_, index) => drawTrial(index));
+  function staleImage(box) {
+    const canvas = box.querySelector('canvas');
+    const width = imageWidth(canvas);
+    return width > 0 && GridView.imageGeometry(state.level.size, width).canvas !== parseFloat(canvas.style.width);
+  }
+
+  function watchImage(box, draw) {
+    imageDrawers.set(box, draw);
+    imageBoxes.observe(box);
   }
 
   function showSelected(canvas, cell) {
@@ -1542,7 +1858,7 @@ const GridView = ((Game) => {
       element('div', { class: 'key-grid' }, words.map((word) => keyNode(word, numbers))),
     ])));
     const notesButton = byId('edit-notes');
-    notesButton.textContent = state.editingNotes ? 'Done' : 'Edit notes';
+    notesButton.textContent = state.editingNotes ? 'Done' : 'Edit key notes';
     notesButton.setAttribute('aria-pressed', String(state.editingNotes));
   }
 
@@ -1554,10 +1870,20 @@ const GridView = ((Game) => {
     chips.replaceChildren(...runs.map((run, index) => element('li', {}, [
       button({ class: 'chip', 'aria-pressed': String(index === selected) }, [GridView.chipText(run)], () => updateComposer({ runs, selected: index })),
     ])));
-    if (focused && selected >= 0) {
-      chips.children[selected].firstChild.focus();
-    }
     renderChipTools();
+    if (selected >= 0) {
+      showChip(chips.children[selected].firstChild, focused);
+    }
+  }
+
+  function showChip(chip, focused) {
+    if (focused) {
+      chip.focus();
+    }
+    const box = chip.closest('.chips-box');
+    const room = parseFloat(getComputedStyle(box).paddingTop);
+    const [area, place] = [box.getBoundingClientRect(), chip.getBoundingClientRect()];
+    box.scrollTop += Math.min(0, place.top - area.top - room) + Math.max(0, place.bottom - area.bottom + room);
   }
 
   function renderChipTools() {
@@ -1618,12 +1944,16 @@ const GridView = ((Game) => {
     return [element('p', { class: 'group-label' }, [GridView.listLabel('Different cells', cells.length)]), list];
   }
 
+  function trialImage(index) {
+    const label = GridView.imageLabel(`Image of trial ${index + 1}`, state.trials[index].image);
+    const box = element('div', { class: 'image-box' }, [element('canvas', { id: `trial-image-${index}`, class: 'image', role: 'img', 'aria-label': label })]);
+    watchImage(box, () => drawTrial(index));
+    return element('div', { class: 'image-column' }, [box, ...differenceList(index)]);
+  }
+
   function trialBody(index) {
     const trial = state.trials[index];
-    const image = trial.distance === 0 ? [] : [element('div', { class: 'image-column' }, [
-      element('div', { class: 'image-box' }, [element('canvas', { id: `trial-image-${index}`, class: 'image', role: 'img', 'aria-label': GridView.imageLabel(`Image of trial ${index + 1}`, trial.image) })]),
-      ...differenceList(index),
-    ])];
+    const image = trial.distance === 0 ? [] : [trialImage(index)];
     const use = button({ class: 'use' }, ['Use these tokens'], () => {
       updateComposer(GridView.useTokens(trial.tokens));
       byId('send').focus();
@@ -1646,6 +1976,7 @@ const GridView = ((Game) => {
   }
 
   function renderTrials(openRows) {
+    byId('trials').querySelectorAll('.image-box').forEach((box) => imageBoxes.unobserve(box));
     byId('distances').textContent = GridView.distancesText(state.trials.map((trial) => trial.distance));
     byId('trials').replaceChildren(...state.trials.map((_, index) => index).reverse().map((index) => trialRow(index, openRows.has(index))));
     state.trials.forEach((_, index) => drawTrial(index));
@@ -1665,10 +1996,14 @@ const GridView = ((Game) => {
     byId('start-seed').textContent = parts.seed;
   }
 
+  function isRestart() {
+    return state.level !== null && state.level.mode === state.chosen.mode && state.level.seed === state.chosen.seed;
+  }
+
   function startLevel(event = null) {
     Object.assign(state, {
       level: GridGame.generateLevel(state.chosen.mode, state.chosen.seed), trials: [], composer: { runs: [], selected: -1 },
-      notes: {}, editingNotes: false, targetCell: null, trialCells: [],
+      notes: isRestart() ? state.notes : {}, editingNotes: false, targetCell: null, trialCells: [],
     });
     if (event !== null) {
       state.ignoreKeysUntil = event.timeStamp + DOUBLE_TAP_MILLISECONDS;
@@ -1702,6 +2037,7 @@ const GridView = ((Game) => {
     renderLevelBar();
     renderComposer();
     renderTrials(new Set([state.trials.length - 1]));
+    byId('trials-box').scrollTop = 0;
     if (isOver()) {
       byId('next-level').focus({ preventScroll: true });
     }
@@ -1785,14 +2121,8 @@ const GridView = ((Game) => {
   wireChipTools();
   wireComposer();
   wireEnd();
-  let boardWidth = null;
-  new ResizeObserver(([entry]) => {
-    if (entry.contentRect.width !== boardWidth) {
-      boardWidth = entry.contentRect.width;
-      drawImages();
-    }
-  }).observe(byId('board'));
   startLevel();
+  watchImage(byId('target-image').parentElement, drawTarget);
 })();
   </script>
 </body>
